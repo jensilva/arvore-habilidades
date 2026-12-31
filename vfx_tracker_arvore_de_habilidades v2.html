@@ -1,0 +1,1499 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VFX Tracker — Árvore de Habilidades</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome (icons) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <!-- Google Fonts: Roboto & Inter (Material UI standard) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            muiBg: '#121216',
+            muiPaper: '#1E1E26',
+            muiPaperAlt: '#262632',
+            muiBorder: '#2E2E3A',
+            muiViolet: '#9D6BFF',
+            muiPink: '#F472B6',
+            muiPinkStrong: '#EC4899',
+            muiText: '#F3F4F6',
+            muiMuted: '#9CA3AF',
+          },
+          fontFamily: {
+            sans: ['Roboto', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #121216;
+      color: #F3F4F6;
+      font-family: 'Roboto', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Subtle Material UI elevation & states */
+    .mui-paper {
+      background-color: #1E1E26;
+      border: 1px solid #2E2E3A;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.28);
+    }
+
+    .mui-gradient-bar {
+      background: linear-gradient(90deg, #9D6BFF 0%, #EC4899 60%, #F472B6 100%);
+    }
+
+    .mui-gradient-vertical {
+      background: linear-gradient(180deg, #2E2E3A 0%, #9D6BFF 55%, #EC4899 100%);
+    }
+
+    /* Node states */
+    .node-completed {
+      border-color: rgba(244, 114, 182, 0.55);
+      background: linear-gradient(145deg, rgba(244, 114, 182, 0.08), #1E1E26);
+    }
+    .node-completed:hover {
+      border-color: #F472B6;
+      background: linear-gradient(145deg, rgba(244, 114, 182, 0.14), #242430);
+    }
+
+    .node-in_progress {
+      border-color: #9D6BFF;
+      background: linear-gradient(145deg, rgba(157, 107, 255, 0.12), #1E1E26);
+      box-shadow: 0 0 0 1px rgba(157, 107, 255, 0.35), 0 0 22px rgba(157, 107, 255, 0.22);
+    }
+    .node-in_progress:hover {
+      border-color: #F472B6;
+      box-shadow: 0 0 0 1px rgba(244, 114, 182, 0.4), 0 0 24px rgba(157, 107, 255, 0.32);
+    }
+
+    .node-available {
+      border-color: #3E3E52;
+      background-color: #1E1E26;
+    }
+    .node-available:hover {
+      border-color: #9D6BFF;
+      background-color: #252532;
+    }
+
+    .node-locked {
+      border-color: #262632;
+      background-color: #17171E;
+      opacity: 0.62;
+    }
+    .node-locked:hover {
+      opacity: 0.85;
+      border-color: #3A3A4A;
+    }
+
+    .node-selected {
+      box-shadow: 0 0 0 2px #F472B6, 0 0 26px rgba(236, 72, 153, 0.28) !important;
+      border-color: #F472B6 !important;
+    }
+
+    .node-dimmed {
+      opacity: 0.18 !important;
+      filter: grayscale(80%);
+      pointer-events: none;
+    }
+
+    /* Hexagon badge for left level rail */
+    .hex-badge {
+      clip-path: polygon(50% 0%, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%);
+    }
+
+    /* Custom Material Scrollbar */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #121216; }
+    ::-webkit-scrollbar-thumb { background: #2E2E3A; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #9D6BFF; }
+
+    /* Outlined Input Focus */
+    .mui-input:focus {
+      outline: none;
+      border-color: #F472B6;
+      box-shadow: 0 0 0 1px rgba(244, 114, 182, 0.35);
+    }
+
+    @keyframes fadeInScale {
+      from { transform: scale(0.96); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    .animate-modal { animation: fadeInScale 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    @keyframes toastUp {
+      from { transform: translate(-50%, 16px); opacity: 0; }
+      to { transform: translate(-50%, 0); opacity: 1; }
+    }
+    .animate-toast { animation: toastUp 0.22s ease-out forwards; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- =========================================================
+       MUI APP BAR (Top Navigation)
+       ========================================================= -->
+  <header class="sticky top-0 z-30 bg-[#18181F]/95 backdrop-blur-md border-b border-muiBorder">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-5 h-16 flex items-center justify-between gap-3">
+
+      <!-- Brand -->
+      <div class="flex items-center gap-3 shrink-0">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-muiViolet/25 to-muiPinkStrong/25 border border-muiViolet/50 flex items-center justify-center">
+          <i class="fa-solid fa-shield-halved text-muiPink text-sm"></i>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <span class="font-bold tracking-wider text-sm sm:text-base text-muiText">VFX TRACKER</span>
+          <span class="hidden sm:inline-flex text-[11px] px-2.5 py-0.5 rounded-full border border-muiBorder bg-muiPaper text-muiMuted">
+            Árvore de Habilidades
+          </span>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="hidden lg:flex items-center gap-1 h-full" aria-label="Navegação principal">
+        <button onclick="setMainNav('tree')" id="navBtnTree"
+          class="main-nav-btn h-full px-4 text-xs font-medium flex items-center gap-2 border-b-2 border-muiPink text-muiText transition">
+          <i class="fa-solid fa-diagram-project text-muiPink"></i> Árvore
+        </button>
+        <button onclick="setMainNav('courses')" id="navBtnCourses"
+          class="main-nav-btn h-full px-4 text-xs font-medium flex items-center gap-2 border-b-2 border-transparent text-muiMuted hover:text-muiText transition">
+          <i class="fa-solid fa-graduation-cap"></i> Meus Cursos
+        </button>
+        <button onclick="setMainNav('exercises')" id="navBtnExercises"
+          class="main-nav-btn h-full px-4 text-xs font-medium flex items-center gap-2 border-b-2 border-transparent text-muiMuted hover:text-muiText transition">
+          <i class="fa-solid fa-dumbbell"></i> Exercícios
+        </button>
+        <button onclick="setMainNav('analytics')" id="navBtnAnalytics"
+          class="main-nav-btn h-full px-4 text-xs font-medium flex items-center gap-2 border-b-2 border-transparent text-muiMuted hover:text-muiText transition">
+          <i class="fa-solid fa-chart-column"></i> Análises
+        </button>
+      </nav>
+
+      <!-- Right Controls: Progress Pill, Search, Undo, Export/Import, Help -->
+      <div class="flex items-center gap-2">
+        <!-- Global Progress Pill -->
+        <div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-muiPinkStrong/15 border border-muiPinkStrong/35 text-[11px] font-medium text-muiText">
+          <span class="w-1.5 h-1.5 rounded-full bg-muiPink"></span>
+          <span id="globalProgressPill">Level 0 · 0% Concluído (0h)</span>
+        </div>
+
+        <!-- Quick Search Toggle / Input -->
+        <div class="relative hidden sm:block">
+          <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-muiMuted text-xs"></i>
+          <input id="searchInput" type="text" placeholder="Buscar..."
+            class="mui-input w-36 xl:w-44 pl-8 pr-7 py-1.5 rounded-full bg-[#121216] border border-muiBorder text-xs text-muiText placeholder-muiMuted transition" />
+          <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-muiMuted hover:text-muiText">
+            <i class="fa-solid fa-xmark text-[10px]"></i>
+          </button>
+        </div>
+
+        <button onclick="openAddSkillModal()" title="Nova Habilidade"
+          class="p-2 rounded-lg border border-muiViolet/50 bg-muiViolet/15 text-muiViolet hover:bg-muiViolet/25 transition">
+          <i class="fa-solid fa-plus text-xs"></i>
+        </button>
+
+        <button id="btnUndo" onclick="undoLastAction()" disabled title="Desfazer (Ctrl+Z)"
+          class="p-2 rounded-lg border border-muiBorder bg-muiPaper text-muiMuted hover:text-muiText hover:border-muiPink disabled:opacity-35 disabled:cursor-not-allowed transition">
+          <i class="fa-solid fa-rotate-left text-xs"></i>
+        </button>
+
+        <button onclick="exportData()" title="Exportar Backup JSON"
+          class="hidden sm:inline-flex p-2 rounded-lg border border-muiBorder bg-muiPaper text-muiMuted hover:text-muiText hover:border-muiViolet transition">
+          <i class="fa-solid fa-download text-xs"></i>
+        </button>
+
+        <button onclick="triggerImport()" title="Importar Backup JSON"
+          class="hidden sm:inline-flex p-2 rounded-lg border border-muiBorder bg-muiPaper text-muiMuted hover:text-muiText hover:border-muiViolet transition">
+          <i class="fa-solid fa-upload text-xs"></i>
+        </button>
+        <input id="importFileInput" type="file" accept=".json" class="hidden" onchange="handleImportFile(event)" />
+
+        <button onclick="openHelpModal()" title="Sobre o App"
+          class="px-2.5 py-1.5 rounded-full border border-muiPinkStrong/40 bg-muiPinkStrong/15 text-muiPink hover:bg-muiPinkStrong/25 transition flex items-center gap-1.5 text-[11px] font-medium">
+          <i class="fa-solid fa-circle-info text-xs"></i>
+          <span>v2.0</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Nav Tabs -->
+    <div class="flex lg:hidden border-t border-muiBorder px-2 overflow-x-auto">
+      <button onclick="setMainNav('tree')" class="mobile-nav-btn flex-1 min-w-[78px] py-2.5 text-[11px] font-medium border-b-2 border-muiPink text-muiText" data-nav="tree">Árvore</button>
+      <button onclick="setMainNav('courses')" class="mobile-nav-btn flex-1 min-w-[92px] py-2.5 text-[11px] font-medium border-b-2 border-transparent text-muiMuted" data-nav="courses">Cursos</button>
+      <button onclick="setMainNav('exercises')" class="mobile-nav-btn flex-1 min-w-[84px] py-2.5 text-[11px] font-medium border-b-2 border-transparent text-muiMuted" data-nav="exercises">Exercícios</button>
+      <button onclick="setMainNav('analytics')" class="mobile-nav-btn flex-1 min-w-[80px] py-2.5 text-[11px] font-medium border-b-2 border-transparent text-muiMuted" data-nav="analytics">Análises</button>
+    </div>
+  </header>
+
+  <!-- =========================================================
+       MAIN WORKSPACE (3-Column MUI Layout)
+       ========================================================= -->
+  <div class="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-5 py-4 flex flex-col xl:flex-row gap-4">
+
+    <!-- =====================================================
+         LEFT RAIL: VERTICAL LEVEL PROGRESSION (LVL 0 → 100)
+         ===================================================== -->
+    <aside class="xl:w-52 shrink-0">
+      <div class="mui-paper rounded-2xl p-3.5 xl:sticky xl:top-20">
+        <div class="flex items-center justify-between mb-3 xl:mb-4 px-1">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-muiMuted">Níveis</span>
+          <button onclick="openResetModal()" title="Resetar todos os dados" class="text-[11px] text-muiMuted hover:text-red-400 transition">
+            <i class="fa-solid fa-trash-can"></i>
+          </button>
+        </div>
+
+        <div class="relative flex xl:flex-col gap-2 overflow-x-auto xl:overflow-visible pb-1 xl:pb-0" id="leftLevelRail">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+    </aside>
+
+    <!-- =====================================================
+         CENTER AREA: TREE / LIST / COURSES / EXERCISES / ANALYTICS
+         ===================================================== -->
+    <main class="flex-1 min-w-0 flex flex-col gap-3">
+
+      <!-- VIEW: TREE & LIST -->
+      <div id="viewTreeSection" class="flex flex-col gap-3 flex-1">
+        <!-- Toolbar -->
+        <div class="mui-paper rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+          <div class="flex flex-wrap items-center gap-1.5" id="filterPills">
+            <button data-filter="all" onclick="setFilter('all')"
+              class="filter-pill px-3 py-1 rounded-full text-[11px] font-medium border transition bg-muiViolet/20 border-muiViolet text-muiText">
+              Todas (<span id="countAll">0</span>)
+            </button>
+            <button data-filter="available" onclick="setFilter('available')"
+              class="filter-pill px-3 py-1 rounded-full text-[11px] font-medium border transition bg-[#121216] border-muiBorder text-muiMuted hover:border-muiViolet">
+              Disponíveis (<span id="countAvailable">0</span>)
+            </button>
+            <button data-filter="in_progress" onclick="setFilter('in_progress')"
+              class="filter-pill px-3 py-1 rounded-full text-[11px] font-medium border transition bg-[#121216] border-muiBorder text-muiMuted hover:border-muiViolet">
+              Em Progresso (<span id="countInProgress">0</span>)
+            </button>
+            <button data-filter="completed" onclick="setFilter('completed')"
+              class="filter-pill px-3 py-1 rounded-full text-[11px] font-medium border transition bg-[#121216] border-muiBorder text-muiMuted hover:border-muiPink">
+              Concluídas (<span id="countCompleted">0</span>)
+            </button>
+            <button data-filter="with_courses" onclick="setFilter('with_courses')"
+              class="filter-pill px-3 py-1 rounded-full text-[11px] font-medium border transition bg-[#121216] border-muiBorder text-muiMuted hover:border-muiPink">
+              Com Cursos (<span id="countWithCourses">0</span>)
+            </button>
+          </div>
+
+          <div class="inline-flex rounded-full bg-[#121216] border border-muiBorder p-0.5 ml-auto">
+            <button id="btnViewTree" onclick="setViewMode('tree')"
+              class="px-3 py-1 rounded-full text-[11px] font-medium flex items-center gap-1.5 transition bg-muiPinkStrong/20 text-muiPink border border-muiPinkStrong/40">
+              <i class="fa-solid fa-diagram-project"></i> Modo Árvore
+            </button>
+            <button id="btnViewList" onclick="setViewMode('list')"
+              class="px-3 py-1 rounded-full text-[11px] font-medium flex items-center gap-1.5 transition text-muiMuted hover:text-muiText border border-transparent">
+              <i class="fa-solid fa-list-ul"></i> Modo Lista
+            </button>
+          </div>
+        </div>
+
+        <!-- Skill Tree Graph Container -->
+        <div class="mui-paper rounded-2xl p-4 sm:p-6 flex-1 relative overflow-hidden">
+          <div id="treeScrollWrapper" class="relative overflow-x-auto pb-2 -mx-2 px-2">
+            <div id="treeInnerCanvas" class="relative min-w-[760px] md:min-w-0">
+              <!-- Dynamic SVG Connectors -->
+              <svg id="connectorSvg" class="absolute inset-0 w-full h-full pointer-events-none z-0">
+                <defs>
+                  <linearGradient id="gradActiveLink" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#9D6BFF" />
+                    <stop offset="100%" stop-color="#F472B6" />
+                  </linearGradient>
+                </defs>
+              </svg>
+              <!-- Tiers -->
+              <div id="skillTreeContainer" class="relative z-10 flex flex-col gap-9 sm:gap-11"></div>
+            </div>
+          </div>
+
+          <!-- Empty State -->
+          <div id="emptyState" class="hidden text-center py-14">
+            <i class="fa-solid fa-magnifying-glass text-2xl text-muiMuted mb-2"></i>
+            <p class="text-sm font-medium text-muiText">Nenhuma habilidade encontrada</p>
+            <button onclick="resetFilters()" class="mt-3 px-4 py-1.5 rounded-full bg-muiViolet/20 border border-muiViolet text-muiViolet text-xs font-medium hover:bg-muiViolet/30 transition">
+              Limpar filtros
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW: ALL COURSES -->
+      <div id="viewCoursesSection" class="hidden mui-paper rounded-2xl p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-bold text-muiText">Meus Cursos de VFX</h2>
+            <p class="text-xs text-muiMuted">Todos os cursos vinculados às habilidades da sua árvore</p>
+          </div>
+        </div>
+        <div id="allCoursesList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
+
+      <!-- VIEW: ALL EXERCISES -->
+      <div id="viewExercisesSection" class="hidden mui-paper rounded-2xl p-5 space-y-4">
+        <div>
+          <h2 class="text-base font-bold text-muiText">Todos os Exercícios e Tarefas</h2>
+          <p class="text-xs text-muiMuted">Acompanhe e marque exercícios concluídos em qualquer habilidade</p>
+        </div>
+        <div id="allExercisesList" class="space-y-2"></div>
+      </div>
+
+      <!-- VIEW: ANALYTICS -->
+      <div id="viewAnalyticsSection" class="hidden mui-paper rounded-2xl p-5 space-y-5">
+        <div>
+          <h2 class="text-base font-bold text-muiText">Análises de Progresso</h2>
+          <p class="text-xs text-muiMuted">Resumo geral da sua jornada em Real-Time VFX</p>
+        </div>
+        <div id="analyticsGrid" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
+        <div id="analyticsTierBars" class="space-y-3 pt-2"></div>
+      </div>
+
+    </main>
+
+    <!-- =====================================================
+         RIGHT DRAWER: SELECTED SKILL DETAILS (MUI PAPER)
+         ===================================================== -->
+    <aside id="rightDrawer" class="xl:w-[340px] 2xl:w-[370px] shrink-0">
+      <div class="mui-paper rounded-2xl p-4 sm:p-5 xl:sticky xl:top-20 flex flex-col gap-4 max-h-[calc(100vh-6rem)] overflow-y-auto">
+
+        <!-- Header -->
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div id="panelIconWrap" class="w-11 h-11 rounded-xl flex items-center justify-center border border-muiViolet/60 bg-muiViolet/15 text-muiViolet text-lg shrink-0">
+              <i id="panelIcon" class="fa-solid fa-bahai"></i>
+            </div>
+            <div class="min-w-0">
+              <h2 id="panelTitle" class="text-[15px] font-bold text-muiText leading-tight truncate">Sistemas de Partículas</h2>
+              <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                <span id="panelTierChip" class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-muiViolet/20 border border-muiViolet/40 text-muiViolet">LVL 35</span>
+                <span id="panelStatusChip" class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-muiPink/20 border border-muiPink/40 text-muiPink">Em Progresso</span>
+              </div>
+            </div>
+          </div>
+          <button id="panelDeleteSkillBtn" onclick="deleteSelectedCustomSkill()" title="Excluir habilidade personalizada"
+            class="hidden p-1.5 rounded-lg text-muiMuted hover:text-red-400 hover:bg-red-500/10 transition">
+            <i class="fa-solid fa-trash-can text-xs"></i>
+          </button>
+        </div>
+
+        <!-- Description -->
+        <p id="panelDescription" class="text-xs text-muiMuted leading-relaxed"></p>
+
+        <!-- Progress Bar with Violet -> Pink Gradient -->
+        <div class="space-y-1.5">
+          <div class="w-full h-2 rounded-full bg-[#121216] overflow-hidden border border-muiBorder">
+            <div id="panelProgressBar" class="h-full mui-gradient-bar rounded-full transition-all duration-300" style="width: 0%;"></div>
+          </div>
+          <div class="flex items-center justify-between text-[11px] text-muiMuted">
+            <span id="panelTimeSummary">0h / 0h estimadas</span>
+            <span id="panelPctSummary" class="text-muiPink font-medium">0%</span>
+          </div>
+        </div>
+
+        <!-- Status Selector (Chips) -->
+        <div class="grid grid-cols-3 gap-1.5">
+          <button type="button" onclick="setSelectedSkillStatus('locked')" id="statusBtnLocked"
+            class="py-1.5 px-2 rounded-lg border text-[11px] font-medium transition">
+            Bloqueado
+          </button>
+          <button type="button" onclick="setSelectedSkillStatus('in_progress')" id="statusBtnInProgress"
+            class="py-1.5 px-2 rounded-lg border text-[11px] font-medium transition">
+            Em Progresso
+          </button>
+          <button type="button" onclick="setSelectedSkillStatus('completed')" id="statusBtnCompleted"
+            class="py-1.5 px-2 rounded-lg border text-[11px] font-medium transition">
+            Concluído
+          </button>
+        </div>
+
+        <!-- Prerequisites -->
+        <div id="panelPrereqsWrap" class="hidden space-y-1.5">
+          <span class="text-[10px] font-semibold uppercase tracking-wider text-muiMuted">Pré-requisitos</span>
+          <div id="panelPrereqs" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <hr class="border-muiBorder" />
+
+        <!-- Exercícios Ativos -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold text-muiText flex items-center gap-1.5">
+              Exercícios Ativos
+              <span id="panelExCount" class="text-[10px] px-1.5 py-0.5 rounded-full bg-muiPaperAlt text-muiMuted">0</span>
+            </h3>
+            <button onclick="togglePanelNotes()" class="text-[11px] text-muiViolet hover:text-muiPink transition flex items-center gap-1">
+              <i class="fa-regular fa-note-sticky"></i> Anotações
+            </button>
+          </div>
+
+          <div id="exercisesList" class="space-y-1.5 max-h-56 overflow-y-auto pr-0.5"></div>
+
+          <!-- Quick Add Task Form (exact layout from reference) -->
+          <form onsubmit="addExercise(event)" class="flex items-center gap-1.5 pt-1">
+            <input id="exerciseTitleInput" type="text" required placeholder="+ Adicionar Tarefa"
+              class="mui-input flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-[#121216] border border-muiBorder text-xs text-muiText placeholder-muiMuted" />
+            <input id="exerciseTimeInput" type="text" placeholder="Tempo (3h)"
+              class="mui-input w-[76px] shrink-0 px-2 py-1.5 rounded-lg bg-[#121216] border border-muiBorder text-xs text-muiText placeholder-muiMuted" />
+            <button type="submit" title="Adicionar tarefa"
+              class="w-8 h-8 shrink-0 rounded-lg bg-muiPinkStrong/20 border border-muiPink/60 text-muiPink hover:bg-muiPinkStrong/35 transition flex items-center justify-center">
+              <i class="fa-solid fa-plus text-xs"></i>
+            </button>
+          </form>
+        </div>
+
+        <hr class="border-muiBorder" />
+
+        <!-- Cursos Vinculados -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold text-muiText flex items-center gap-1.5">
+              Cursos Vinculados
+              <span id="panelCrCount" class="text-[10px] px-1.5 py-0.5 rounded-full bg-muiPaperAlt text-muiMuted">0</span>
+            </h3>
+          </div>
+
+          <div id="coursesList" class="space-y-2"></div>
+
+          <button type="button" onclick="toggleAddCourseForm()" id="btnToggleCourseForm"
+            class="w-full py-2 px-3 rounded-lg bg-[#121216] border border-muiBorder text-left text-xs text-muiMuted hover:border-muiPink hover:text-muiText transition flex items-center gap-2">
+            <i class="fa-solid fa-plus text-[10px]"></i> Adicionar Curso
+          </button>
+
+          <form id="addCourseForm" onsubmit="addCourse(event)" class="hidden bg-[#121216] border border-muiBorder rounded-xl p-3 space-y-2">
+            <input id="courseNameInput" type="text" required placeholder="Nome do curso (ex: VFX Niagara Masterclass)"
+              class="mui-input w-full px-2.5 py-1.5 rounded-lg bg-muiPaper border border-muiBorder text-xs text-muiText placeholder-muiMuted" />
+            <div class="grid grid-cols-2 gap-1.5">
+              <input id="coursePlatformInput" type="text" placeholder="Plataforma / Instrutor"
+                class="mui-input px-2.5 py-1.5 rounded-lg bg-muiPaper border border-muiBorder text-xs text-muiText placeholder-muiMuted" />
+              <input id="courseTimeInput" type="text" placeholder="Duração (ex: 30h)"
+                class="mui-input px-2.5 py-1.5 rounded-lg bg-muiPaper border border-muiBorder text-xs text-muiText placeholder-muiMuted" />
+            </div>
+            <input id="courseUrlInput" type="url" placeholder="Link do curso (opcional)"
+              class="mui-input w-full px-2.5 py-1.5 rounded-lg bg-muiPaper border border-muiBorder text-xs text-muiText placeholder-muiMuted" />
+            <div class="flex items-center gap-1.5">
+              <select id="courseStatusInput"
+                class="mui-input flex-1 px-2 py-1.5 rounded-lg bg-muiPaper border border-muiBorder text-xs text-muiText">
+                <option value="Para fazer">Para fazer</option>
+                <option value="Assistindo">Assistindo</option>
+                <option value="Concluído">Concluído</option>
+              </select>
+              <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-muiPinkStrong text-white text-xs font-medium hover:bg-muiPink transition">
+                Salvar
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Collapsible Notes Box -->
+        <div id="panelNotesSection" class="hidden space-y-1.5 pt-1 border-t border-muiBorder">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="font-medium text-muiText">Anotações livres</span>
+            <span id="notesSavedIndicator" class="text-muiMuted text-[10px]">Salvo automaticamente</span>
+          </div>
+          <textarea id="skillNotesTextarea" rows="4" oninput="handleNotesInput()"
+            placeholder="Escreva resumos, atalhos do Niagara/VFX Graph ou dúvidas..."
+            class="mui-input w-full p-2.5 rounded-lg bg-[#121216] border border-muiBorder text-xs text-muiText placeholder-muiMuted resize-y"></textarea>
+        </div>
+
+      </div>
+    </aside>
+
+  </div>
+
+  <!-- =========================================================
+       MODAL: NOVA HABILIDADE
+       ========================================================= -->
+  <div id="addSkillModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
+    <div class="mui-paper rounded-2xl max-w-md w-full p-5 animate-modal">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-bold text-muiText flex items-center gap-2">
+          <i class="fa-solid fa-plus-circle text-muiViolet"></i> Nova Habilidade
+        </h3>
+        <button onclick="closeAddSkillModal()" class="text-muiMuted hover:text-muiText p-1">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <form onsubmit="submitCustomSkill(event)" class="space-y-3">
+        <div>
+          <label class="text-xs font-medium text-muiMuted block mb-1">Nome da Habilidade *</label>
+          <input id="newSkillTitle" type="text" required placeholder="Ex: Houdini Pyro Basics"
+            class="mui-input w-full px-3 py-2 rounded-lg bg-[#121216] border border-muiBorder text-sm text-muiText placeholder-muiMuted" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="text-xs font-medium text-muiMuted block mb-1">Nível *</label>
+            <select id="newSkillTier"
+              class="mui-input w-full px-3 py-2 rounded-lg bg-[#121216] border border-muiBorder text-xs text-muiText">
+              <option value="tier0">LVL 0 — Fundamentos</option>
+              <option value="tier1">LVL 15 — Ferramentas</option>
+              <option value="tier2">LVL 35 — Partículas</option>
+              <option value="tier3">LVL 55 — Combate</option>
+              <option value="tier4">LVL 75 — Técnico</option>
+              <option value="tier5">LVL 100 — Mestre</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs font-medium text-muiMuted block mb-1">Tempo Estimado</label>
+            <input id="newSkillTime" type="text" placeholder="Ex: 12h"
+              class="mui-input w-full px-3 py-2 rounded-lg bg-[#121216] border border-muiBorder text-xs text-muiText placeholder-muiMuted" />
+          </div>
+        </div>
+        <div>
+          <label class="text-xs font-medium text-muiMuted block mb-1">Descrição</label>
+          <textarea id="newSkillDesc" rows="2" placeholder="O que você vai estudar nessa habilidade?"
+            class="mui-input w-full px-3 py-2 rounded-lg bg-[#121216] border border-muiBorder text-xs text-muiText placeholder-muiMuted resize-none"></textarea>
+        </div>
+        <div class="flex items-center gap-2.5 pt-2">
+          <button type="button" onclick="closeAddSkillModal()"
+            class="flex-1 py-2 rounded-lg border border-muiBorder text-muiMuted text-xs font-medium hover:text-muiText transition">
+            Cancelar
+          </button>
+          <button type="submit"
+            class="flex-1 py-2 rounded-lg mui-gradient-bar text-white text-xs font-bold hover:opacity-95 transition">
+            Adicionar à Árvore
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL: RESET CONFIRMATION
+       ========================================================= -->
+  <div id="resetModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
+    <div class="mui-paper rounded-2xl max-w-sm w-full p-5 animate-modal text-center">
+      <div class="w-11 h-11 rounded-full bg-red-500/15 border border-red-500/40 text-red-400 flex items-center justify-center mx-auto mb-3 text-lg">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+      </div>
+      <h3 class="text-base font-bold text-muiText">Resetar todos os dados?</h3>
+      <p class="text-xs text-muiMuted mt-2 leading-relaxed">
+        Isso apagará seu progresso, exercícios, cursos e habilidades personalizadas. Exporte o JSON antes se quiser manter um backup.
+      </p>
+      <div class="flex items-center gap-2.5 mt-5">
+        <button onclick="closeResetModal()" class="flex-1 py-2 rounded-lg border border-muiBorder text-muiText text-xs font-medium hover:bg-muiPaperAlt transition">
+          Cancelar
+        </button>
+        <button onclick="confirmReset()" class="flex-1 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition">
+          Sim, resetar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL: SOBRE O APP
+       ========================================================= -->
+  <div id="helpModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
+    <div class="mui-paper rounded-2xl max-w-sm w-full p-5 animate-modal">
+      <div class="flex items-start justify-between gap-3 mb-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-muiViolet/25 to-muiPinkStrong/25 border border-muiViolet/50 flex items-center justify-center shrink-0">
+            <i class="fa-solid fa-shield-halved text-muiPink text-base"></i>
+          </div>
+          <div>
+            <h2 class="text-sm font-bold text-muiText leading-tight">Sobre o App</h2>
+            <span class="inline-block mt-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-muiPinkStrong/20 border border-muiPinkStrong/40 text-muiPink">
+              v2.0
+            </span>
+          </div>
+        </div>
+        <button onclick="closeHelpModal()" class="p-1.5 rounded-lg text-muiMuted hover:text-muiText transition">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs bg-[#121216] border border-muiBorder rounded-xl p-4">
+        <div>
+          <span class="text-[10px] font-semibold uppercase tracking-wider text-muiMuted block mb-0.5">Nome</span>
+          <p class="text-muiText font-medium">VFX Tracker — Árvore de Habilidades</p>
+        </div>
+        <div class="grid grid-cols-2 gap-3 pt-2 border-t border-muiBorder">
+          <div>
+            <span class="text-[10px] font-semibold uppercase tracking-wider text-muiMuted block mb-0.5">Versão</span>
+            <p class="text-muiPink font-medium">v2.0</p>
+          </div>
+          <div>
+            <span class="text-[10px] font-semibold uppercase tracking-wider text-muiMuted block mb-0.5">Data de release</span>
+            <p class="text-muiText">31 de dezembro de 2026</p>
+          </div>
+        </div>
+        <div class="pt-2 border-t border-muiBorder">
+          <span class="text-[10px] font-semibold uppercase tracking-wider text-muiMuted block mb-0.5">Créditos</span>
+          <p class="text-muiText leading-relaxed">Desenhado por <span class="text-muiViolet font-medium">Jenn Silva</span> com assistência do <span class="text-muiPink font-medium">Gemini</span></p>
+        </div>
+      </div>
+
+      <div class="mt-4 flex justify-end">
+        <button onclick="closeHelpModal()" class="w-full py-2 rounded-lg mui-gradient-bar text-white font-medium text-xs hover:opacity-95 transition">
+          Fechar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toastContainer" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] max-w-md w-[90%]">
+    <div id="toastBox" class="rounded-xl px-4 py-2.5 shadow-2xl border flex items-center gap-2.5 text-xs animate-toast">
+      <i id="toastIcon" class="fa-solid fa-circle-info"></i>
+      <span id="toastMessage" class="flex-1"></span>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       APPLICATION LOGIC
+       ========================================================= -->
+  <script>
+    const STORAGE_KEY = 'vfx_rpg_skill_tree_v2';
+
+    const TIERS = [
+      { id: 'tier0', levelLabel: 'LVL 0', short: 'Fundamentos', title: 'Fundamentos' },
+      { id: 'tier1', levelLabel: 'LVL 15', short: 'Ferramentas', title: 'Ferramentas & Texturas' },
+      { id: 'tier2', levelLabel: 'LVL 35', short: 'Partículas', title: 'Partículas & Shaders' },
+      { id: 'tier3', levelLabel: 'LVL 55', short: 'Combate', title: 'Efeitos & Gameplay' },
+      { id: 'tier4', levelLabel: 'LVL 75', short: 'Técnico', title: 'Técnico & Otimização' },
+      { id: 'tier5', levelLabel: 'LVL 100', short: 'Mestre', title: 'Domínio & Direção' }
+    ];
+
+    const DEFAULT_SKILLS = [
+      // LVL 0
+      { id: 'color_theory', tier: 'tier0', title: 'Teoria das Cores', icon: 'fa-palette', prereqs: [], desc: 'Contraste, leitura de silhueta e hierarquia visual para comunicar perigo, cura ou ambiente.' },
+      { id: 'silhouette_shape', tier: 'tier0', title: 'Silhueta e Forma', icon: 'fa-shapes', prereqs: [], desc: 'Shape language para fugir de formas genéricas e dar identidade única a cada efeito.' },
+      { id: 'animation_principles', tier: 'tier0', title: 'Princípios da Animação', icon: 'fa-person-running', prereqs: [], desc: 'Timing, easing, antecipação, impacto e dissipação com curvas de velocidade expressivas.' },
+      // LVL 15
+      { id: 'textures_2d', tier: 'tier1', title: 'Texturas e Ruído', icon: 'fa-braille', prereqs: ['color_theory', 'silhouette_shape'], desc: 'Alpha masks, gradientes, mapas de erosão e ruídos (Perlin, Voronoi, Simplex).' },
+      { id: 'flipbooks', tier: 'tier1', title: 'Flipbooks 2D', icon: 'fa-film', prereqs: ['animation_principles'], desc: 'Sequências quadro a quadro de fumaça, explosões e respingos em sprite sheets.' },
+      { id: 'basic_3d', tier: 'tier1', title: 'Modelagem 3D Básica', icon: 'fa-cube', prereqs: ['silhouette_shape'], desc: 'Malhas simples e otimizadas (cones, esferas, ribbons, slash meshes) com bom UV.' },
+      // LVL 35
+      { id: 'particle_systems', tier: 'tier2', title: 'Sistemas de Partículas', icon: 'fa-bahai', prereqs: ['textures_2d', 'flipbooks'], desc: 'Spawn rate, bursts, velocidade, gravidade, arrasto, colisão e rotação.' },
+      { id: 'shaders_materials', tier: 'tier2', title: 'Shaders e Materiais', icon: 'fa-gem', prereqs: ['flipbooks', 'basic_3d'], desc: 'UV panning/scrolling, erosão/dissolve, fresnel e depth fade.' },
+      // LVL 55
+      { id: 'combat_vfx', tier: 'tier3', title: 'VFX de Combate', icon: 'fa-fire-flame-curved', prereqs: ['particle_systems'], desc: 'Projetéis, muzzle flashes, rastros de espada, explosões e áreas de efeito (AoE).' },
+      { id: 'sync_camera', tier: 'tier3', title: 'Sincronia e Câmera', icon: 'fa-video', prereqs: ['particle_systems', 'shaders_materials'], desc: 'Integrar VFX com anim notifies, camera shake e hit-stop.' },
+      // LVL 75
+      { id: 'sim_vat', tier: 'tier4', title: 'Simulações de Fluidos', icon: 'fa-tornado', prereqs: ['combat_vfx'], desc: 'Simular fogo/fumaça/destruição no Blender ou Houdini e assar em flipbooks ou VAT.' },
+      { id: 'optimization', tier: 'tier4', title: 'Otimização & Performance', icon: 'fa-gauge-high', prereqs: ['sync_camera'], desc: 'Controlar overdraw, draw calls, resolução de texturas e shader complexity.' },
+      // LVL 100
+      { id: 'visual_storytelling', tier: 'tier5', title: 'Direção de Arte VFX', icon: 'fa-crown', prereqs: ['sim_vat', 'optimization'], desc: 'Consistência de estilo, clareza em cena caótica e storytelling visual.' }
+    ];
+
+    let appData = { customSkills: [], skillsState: {} };
+    let historyStack = [];
+    let activeFilter = 'all';
+    let searchQuery = '';
+    let selectedSkillId = 'particle_systems';
+    let viewMode = 'tree';
+    let mainNav = 'tree';
+    let toastTimeout = null;
+    let notesSaveTimeout = null;
+
+    function getAllSkills() { return [...DEFAULT_SKILLS, ...(appData.customSkills || [])]; }
+
+    function ensureSkillState(skillId) {
+      if (!appData.skillsState[skillId]) {
+        appData.skillsState[skillId] = { status: null, exercises: [], courses: [], notes: '' };
+      }
+      return appData.skillsState[skillId];
+    }
+
+    function getEffectiveStatus(skill) {
+      const state = appData.skillsState[skill.id];
+      if (state && state.status) return state.status;
+      if (!skill.prereqs || skill.prereqs.length === 0) return 'available';
+      const allDone = skill.prereqs.every(pid => {
+        const ps = getAllSkills().find(s => s.id === pid);
+        return ps && getEffectiveStatus(ps) === 'completed';
+      });
+      return allDone ? 'available' : 'locked';
+    }
+
+    function parseTimeToHours(str) {
+      if (!str) return 0;
+      const s = String(str).trim().toLowerCase().replace(',', '.');
+      let total = 0;
+      const h = s.match(/(\d+(?:\.\d+)?)\s*h/);
+      const m = s.match(/(\d+(?:\.\d+)?)\s*m/);
+      if (h) total += parseFloat(h[1]);
+      if (m) total += parseFloat(m[1]) / 60;
+      if (!h && !m) {
+        const n = parseFloat(s);
+        if (!isNaN(n)) total = n;
+      }
+      return isNaN(total) ? 0 : total;
+    }
+
+    function formatHours(hours) {
+      if (!hours || hours <= 0) return '0h';
+      if (hours < 1) return `${Math.round(hours * 60)}m`;
+      const r = Math.round(hours * 10) / 10;
+      return `${Number.isInteger(r) ? r : r}h`;
+    }
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          appData = {
+            customSkills: Array.isArray(parsed.customSkills) ? parsed.customSkills : [],
+            skillsState: parsed.skillsState && typeof parsed.skillsState === 'object' ? parsed.skillsState : {}
+          };
+        } else {
+          // Seed initial demo state matching the approved Material UI layout
+          appData.skillsState = {
+            color_theory: { status: 'completed', exercises: [{ id: 's1', title: 'Estudo de contraste e valores', estTime: '12h', done: true }], courses: [], notes: '' },
+            silhouette_shape: { status: 'completed', exercises: [{ id: 's2', title: 'Shape language para magias', estTime: '10h', done: true }], courses: [], notes: '' },
+            animation_principles: { status: 'completed', exercises: [{ id: 's3', title: 'Timing e easing de impacto', estTime: '16h', done: true }], courses: [], notes: '' },
+            textures_2d: { status: 'completed', exercises: [{ id: 's4', title: 'Gerar ruídos Voronoi e Perlin', estTime: '14h', done: true }], courses: [], notes: '' },
+            flipbooks: { status: 'completed', exercises: [{ id: 's5', title: 'Sprite sheet de explosão 2D', estTime: '18h', done: true }], courses: [], notes: '' },
+            basic_3d: { status: 'completed', exercises: [{ id: 's6', title: 'Malhas de slash e cone com UV', estTime: '15h', done: true }], courses: [], notes: '' },
+            particle_systems: {
+              status: 'in_progress',
+              exercises: [
+                { id: 'ex1', title: 'Estudo de Emitter: Burst vs Continuous', estTime: '6h', done: true },
+                { id: 'ex2', title: 'Simular Faíscas com Gravidade', estTime: '8h', done: true },
+                { id: 'ex3', title: 'Colisão de Partículas no Cenário', estTime: '5h', done: false },
+                { id: 'ex4', title: 'Partículas de Fumaça Dissipando', estTime: '6h', done: false }
+              ],
+              courses: [{ id: 'cr1', name: 'VFX Niagara Masterclass', platform: 'Unreal Engine', estTime: '30h', status: 'Assistindo', url: '' }],
+              notes: ''
+            }
+          };
+        }
+      } catch (e) {
+        appData = { customSkills: [], skillsState: {} };
+      }
+    }
+
+    function saveData() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); }
+      catch (e) { showToast('Erro ao salvar no localStorage.', 'error'); }
+    }
+
+    function pushHistory() {
+      historyStack.push(JSON.stringify(appData));
+      if (historyStack.length > 30) historyStack.shift();
+      document.getElementById('btnUndo').disabled = historyStack.length === 0;
+    }
+
+    function undoLastAction() {
+      if (!historyStack.length) return;
+      appData = JSON.parse(historyStack.pop());
+      saveData();
+      document.getElementById('btnUndo').disabled = historyStack.length === 0;
+      renderAll();
+      showToast('Última ação desfeita.', 'info');
+    }
+
+    function showToast(msg, type = 'info') {
+      const c = document.getElementById('toastContainer');
+      const b = document.getElementById('toastBox');
+      const i = document.getElementById('toastIcon');
+      document.getElementById('toastMessage').textContent = msg;
+      if (type === 'success') {
+        b.className = 'rounded-xl px-4 py-2.5 shadow-2xl border flex items-center gap-2.5 text-xs animate-toast bg-[#241A24] border-muiPink text-muiPink';
+        i.className = 'fa-solid fa-circle-check';
+      } else if (type === 'error') {
+        b.className = 'rounded-xl px-4 py-2.5 shadow-2xl border flex items-center gap-2.5 text-xs animate-toast bg-[#2A181C] border-red-400 text-red-200';
+        i.className = 'fa-solid fa-circle-exclamation';
+      } else {
+        b.className = 'rounded-xl px-4 py-2.5 shadow-2xl border flex items-center gap-2.5 text-xs animate-toast bg-muiPaper border-muiViolet text-muiText';
+        i.className = 'fa-solid fa-circle-info text-muiViolet';
+      }
+      c.classList.remove('hidden');
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => c.classList.add('hidden'), 2600);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
+    }
+
+    // Navigation between Árvore / Meus Cursos / Exercícios / Análises
+    function setMainNav(tab) {
+      mainNav = tab;
+      ['tree', 'courses', 'exercises', 'analytics'].forEach(t => {
+        const cap = t.charAt(0).toUpperCase() + t.slice(1);
+        document.getElementById('view' + cap + 'Section').classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById('navBtn' + cap);
+        if (btn) {
+          btn.className = t === tab
+            ? 'main-nav-btn h-full px-4 text-xs font-medium flex items-center gap-2 border-b-2 border-muiPink text-muiText transition'
+            : 'main-nav-btn h-full px-4 text-xs font-medium flex items-center gap-2 border-b-2 border-transparent text-muiMuted hover:text-muiText transition';
+        }
+      });
+      document.querySelectorAll('.mobile-nav-btn').forEach(b => {
+        const active = b.dataset.nav === tab;
+        b.className = active
+          ? 'mobile-nav-btn flex-1 min-w-[78px] py-2.5 text-[11px] font-medium border-b-2 border-muiPink text-muiText'
+          : 'mobile-nav-btn flex-1 min-w-[78px] py-2.5 text-[11px] font-medium border-b-2 border-transparent text-muiMuted';
+      });
+      if (tab === 'tree') requestAnimationFrame(drawConnectors);
+      if (tab === 'courses') renderAllCoursesView();
+      if (tab === 'exercises') renderAllExercisesView();
+      if (tab === 'analytics') renderAnalyticsView();
+    }
+
+    function setViewMode(mode) {
+      viewMode = mode;
+      const btnT = document.getElementById('btnViewTree');
+      const btnL = document.getElementById('btnViewList');
+      const wrap = document.getElementById('treeScrollWrapper');
+      const inner = document.getElementById('treeInnerCanvas');
+      if (mode === 'tree') {
+        btnT.className = 'px-3 py-1 rounded-full text-[11px] font-medium flex items-center gap-1.5 transition bg-muiPinkStrong/20 text-muiPink border border-muiPinkStrong/40';
+        btnL.className = 'px-3 py-1 rounded-full text-[11px] font-medium flex items-center gap-1.5 transition text-muiMuted hover:text-muiText border border-transparent';
+        wrap.classList.add('overflow-x-auto');
+        inner.classList.add('min-w-[760px]', 'md:min-w-0');
+      } else {
+        btnL.className = 'px-3 py-1 rounded-full text-[11px] font-medium flex items-center gap-1.5 transition bg-muiViolet/20 text-muiViolet border border-muiViolet/40';
+        btnT.className = 'px-3 py-1 rounded-full text-[11px] font-medium flex items-center gap-1.5 transition text-muiMuted hover:text-muiText border border-transparent';
+        wrap.classList.remove('overflow-x-auto');
+        inner.classList.remove('min-w-[760px]', 'md:min-w-0');
+      }
+      renderTree();
+    }
+
+    function setFilter(f) {
+      activeFilter = f;
+      document.querySelectorAll('.filter-pill').forEach(btn => {
+        const active = btn.dataset.filter === f;
+        btn.className = active
+          ? 'filter-pill px-3 py-1 rounded-full text-[11px] font-medium border transition bg-muiViolet/20 border-muiViolet text-muiText'
+          : 'filter-pill px-3 py-1 rounded-full text-[11px] font-medium border transition bg-[#121216] border-muiBorder text-muiMuted hover:border-muiViolet';
+      });
+      renderTree();
+    }
+
+    function clearSearch() {
+      document.getElementById('searchInput').value = '';
+      searchQuery = '';
+      document.getElementById('clearSearchBtn').classList.add('hidden');
+      renderTree();
+    }
+
+    function resetFilters() { clearSearch(); setFilter('all'); }
+
+    function selectSkill(skillId) {
+      selectedSkillId = skillId;
+      renderRightDrawer();
+      document.querySelectorAll('.skill-card').forEach(c => {
+        c.classList.toggle('node-selected', c.dataset.skillId === skillId);
+      });
+    }
+
+    function setSelectedSkillStatus(newStatus) {
+      if (!selectedSkillId) return;
+      pushHistory();
+      ensureSkillState(selectedSkillId).status = newStatus;
+      saveData();
+      renderAll();
+      const map = { locked: 'Bloqueado', in_progress: 'Em Progresso', completed: 'Concluído' };
+      showToast(`Status alterado para: ${map[newStatus]}`, newStatus === 'completed' ? 'success' : 'info');
+    }
+
+    // CRUD: Exercises
+    function addExercise(e) {
+      e.preventDefault();
+      if (!selectedSkillId) return;
+      const title = document.getElementById('exerciseTitleInput').value.trim();
+      const estTime = document.getElementById('exerciseTimeInput').value.trim();
+      if (!title) return;
+      pushHistory();
+      ensureSkillState(selectedSkillId).exercises.push({ id: 'ex_' + Date.now(), title, estTime, done: false });
+      saveData();
+      document.getElementById('exerciseTitleInput').value = '';
+      document.getElementById('exerciseTimeInput').value = '';
+      renderAll();
+      showToast('Tarefa adicionada!', 'success');
+    }
+
+    function toggleExercise(skillId, exId) {
+      pushHistory();
+      const ex = ensureSkillState(skillId).exercises.find(x => x.id === exId);
+      if (ex) ex.done = !ex.done;
+      saveData();
+      renderAll();
+    }
+
+    function updateExerciseTime(exId, newTime) {
+      if (!selectedSkillId) return;
+      pushHistory();
+      const ex = ensureSkillState(selectedSkillId).exercises.find(x => x.id === exId);
+      if (ex) ex.estTime = newTime.trim();
+      saveData();
+      renderAll();
+    }
+
+    function deleteExercise(exId) {
+      if (!selectedSkillId) return;
+      pushHistory();
+      const st = ensureSkillState(selectedSkillId);
+      st.exercises = st.exercises.filter(x => x.id !== exId);
+      saveData();
+      renderAll();
+      showToast('Tarefa removida.', 'info');
+    }
+
+    // CRUD: Courses
+    function toggleAddCourseForm() {
+      document.getElementById('addCourseForm').classList.toggle('hidden');
+    }
+
+    function addCourse(e) {
+      e.preventDefault();
+      if (!selectedSkillId) return;
+      const name = document.getElementById('courseNameInput').value.trim();
+      const platform = document.getElementById('coursePlatformInput').value.trim();
+      const estTime = document.getElementById('courseTimeInput').value.trim();
+      const url = document.getElementById('courseUrlInput').value.trim();
+      const status = document.getElementById('courseStatusInput').value;
+      if (!name) return;
+      pushHistory();
+      ensureSkillState(selectedSkillId).courses.push({ id: 'cr_' + Date.now(), name, platform, estTime, url, status });
+      saveData();
+      document.getElementById('courseNameInput').value = '';
+      document.getElementById('coursePlatformInput').value = '';
+      document.getElementById('courseTimeInput').value = '';
+      document.getElementById('courseUrlInput').value = '';
+      document.getElementById('addCourseForm').classList.add('hidden');
+      renderAll();
+      showToast('Curso vinculado com sucesso!', 'success');
+    }
+
+    function deleteCourse(skillId, crId) {
+      pushHistory();
+      const st = ensureSkillState(skillId);
+      st.courses = st.courses.filter(c => c.id !== crId);
+      saveData();
+      renderAll();
+      showToast('Curso removido.', 'info');
+    }
+
+    function togglePanelNotes() {
+      document.getElementById('panelNotesSection').classList.toggle('hidden');
+    }
+
+    function handleNotesInput() {
+      if (!selectedSkillId) return;
+      const ind = document.getElementById('notesSavedIndicator');
+      ind.textContent = 'Salvando...';
+      if (notesSaveTimeout) clearTimeout(notesSaveTimeout);
+      notesSaveTimeout = setTimeout(() => {
+        ensureSkillState(selectedSkillId).notes = document.getElementById('skillNotesTextarea').value;
+        saveData();
+        ind.textContent = 'Salvo automaticamente';
+      }, 300);
+    }
+
+    // Custom Skill Modal
+    function openAddSkillModal() {
+      document.getElementById('addSkillModal').classList.remove('hidden');
+      document.getElementById('newSkillTitle').focus();
+    }
+    function closeAddSkillModal() { document.getElementById('addSkillModal').classList.add('hidden'); }
+    function submitCustomSkill(e) {
+      e.preventDefault();
+      const title = document.getElementById('newSkillTitle').value.trim();
+      const tier = document.getElementById('newSkillTier').value;
+      const estTime = document.getElementById('newSkillTime').value.trim();
+      const desc = document.getElementById('newSkillDesc').value.trim() || 'Habilidade personalizada.';
+      if (!title) return;
+      pushHistory();
+      const id = 'custom_' + Date.now();
+      appData.customSkills.push({ id, tier, title, estTime, icon: 'fa-star', prereqs: [], desc, isCustom: true });
+      selectedSkillId = id;
+      saveData();
+      document.getElementById('newSkillTitle').value = '';
+      document.getElementById('newSkillTime').value = '';
+      document.getElementById('newSkillDesc').value = '';
+      closeAddSkillModal();
+      renderAll();
+      showToast(`"${title}" adicionada à árvore!`, 'success');
+    }
+
+    function deleteSelectedCustomSkill() {
+      const sk = getAllSkills().find(s => s.id === selectedSkillId);
+      if (!sk || !sk.isCustom) return;
+      pushHistory();
+      appData.customSkills = appData.customSkills.filter(s => s.id !== selectedSkillId);
+      delete appData.skillsState[selectedSkillId];
+      selectedSkillId = DEFAULT_SKILLS[0].id;
+      saveData();
+      renderAll();
+      showToast('Habilidade removida.', 'info');
+    }
+
+    // Export / Import / Reset / Help
+    function exportData() {
+      const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'vfx-tracker-backup.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON exportado!', 'success');
+    }
+    function triggerImport() { document.getElementById('importFileInput').click(); }
+    function handleImportFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || typeof parsed !== 'object') throw new Error();
+          pushHistory();
+          appData = {
+            customSkills: Array.isArray(parsed.customSkills) ? parsed.customSkills : [],
+            skillsState: parsed.skillsState && typeof parsed.skillsState === 'object' ? parsed.skillsState : {}
+          };
+          saveData();
+          renderAll();
+          showToast('Backup importado!', 'success');
+        } catch {
+          showToast('Arquivo JSON inválido.', 'error');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+    function openResetModal() { document.getElementById('resetModal').classList.remove('hidden'); }
+    function closeResetModal() { document.getElementById('resetModal').classList.add('hidden'); }
+    function confirmReset() {
+      pushHistory();
+      appData = { customSkills: [], skillsState: {} };
+      selectedSkillId = 'particle_systems';
+      saveData();
+      closeResetModal();
+      renderAll();
+      showToast('Dados resetados.', 'info');
+    }
+    function openHelpModal() { document.getElementById('helpModal').classList.remove('hidden'); }
+    function closeHelpModal() { document.getElementById('helpModal').classList.add('hidden'); }
+
+    // Render Stats & Left Level Rail
+    function renderStatsAndRail() {
+      const skills = getAllSkills();
+      let completed = 0, inProgress = 0, available = 0, withCourses = 0;
+      let totalHours = 0;
+
+      skills.forEach(sk => {
+        const st = getEffectiveStatus(sk);
+        if (st === 'completed') completed++;
+        else if (st === 'in_progress') inProgress++;
+        else if (st === 'available') available++;
+
+        const d = appData.skillsState[sk.id] || {};
+        if ((d.courses || []).length > 0) withCourses++;
+        totalHours += parseTimeToHours(sk.estTime);
+        (d.exercises || []).forEach(e => { totalHours += parseTimeToHours(e.estTime); });
+        (d.courses || []).forEach(c => { totalHours += parseTimeToHours(c.estTime); });
+      });
+
+      const pct = skills.length ? Math.round((completed / skills.length) * 100) : 0;
+      document.getElementById('globalProgressPill').textContent = `Level ${pct} · ${pct}% Concluído (${formatHours(totalHours)})`;
+      document.getElementById('countAll').textContent = skills.length;
+      document.getElementById('countAvailable').textContent = available;
+      document.getElementById('countInProgress').textContent = inProgress;
+      document.getElementById('countCompleted').textContent = completed;
+      document.getElementById('countWithCourses').textContent = withCourses;
+
+      // Left Rail (top = LVL 100, bottom = LVL 0)
+      const rail = document.getElementById('leftLevelRail');
+      const reversed = [...TIERS].reverse();
+      rail.innerHTML = reversed.map((t, idx) => {
+        const ts = skills.filter(s => s.tier === t.id);
+        const doneCount = ts.filter(s => getEffectiveStatus(s) === 'completed').length;
+        const allDone = ts.length > 0 && doneCount === ts.length;
+        const hasActive = ts.some(s => getEffectiveStatus(s) === 'in_progress');
+        const hexBg = allDone ? 'bg-muiPinkStrong/30 text-muiPink border-muiPink' : hasActive ? 'bg-muiViolet/30 text-muiViolet' : 'bg-[#121216] text-muiMuted';
+        return `
+          <div class="relative flex items-center gap-2.5 px-2.5 py-2 rounded-xl shrink-0 xl:shrink ${hasActive ? 'bg-muiPinkStrong/10 border border-muiPinkStrong/30' : 'border border-transparent'}">
+            ${idx < reversed.length - 1 ? '<span class="hidden xl:block absolute left-[25px] top-11 w-[2px] h-5 bg-muiBorder"></span>' : ''}
+            <div class="hex-badge w-9 h-10 shrink-0 flex flex-col items-center justify-center text-[9px] font-bold leading-none ${hexBg}">
+              <span class="opacity-75">LVL</span>
+              <span>${t.levelLabel.replace('LVL ', '')}</span>
+            </div>
+            <div class="min-w-0">
+              <div class="text-xs font-medium ${allDone || hasActive ? 'text-muiText' : 'text-muiMuted'} truncate">${t.short}</div>
+              ${allDone ? '<span class="inline-block mt-0.5 text-[9px] px-1.5 py-0.2 rounded-full bg-muiPinkStrong/25 text-muiPink font-medium">Concluído</span>' : `<span class="text-[10px] text-muiMuted">${doneCount}/${ts.length}</span>`}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Render Central Tree (LVL 100 top -> LVL 0 bottom, matching reference)
+    function renderTree() {
+      const skills = getAllSkills();
+      const container = document.getElementById('skillTreeContainer');
+      const empty = document.getElementById('emptyState');
+      container.innerHTML = '';
+
+      let totalMatches = 0;
+      const orderedTiers = viewMode === 'tree' ? [...TIERS].reverse() : TIERS;
+
+      orderedTiers.forEach(tier => {
+        const tierSkills = skills.filter(s => s.tier === tier.id);
+        const matches = tierSkills.filter(skill => {
+          const st = getEffectiveStatus(skill);
+          const d = appData.skillsState[skill.id] || { courses: [], exercises: [] };
+          let okF = true;
+          if (activeFilter === 'available') okF = st === 'available';
+          else if (activeFilter === 'in_progress') okF = st === 'in_progress';
+          else if (activeFilter === 'completed') okF = st === 'completed';
+          else if (activeFilter === 'with_courses') okF = (d.courses || []).length > 0;
+          let okQ = true;
+          if (searchQuery) {
+            okQ = (skill.title + ' ' + skill.desc).toLowerCase().includes(searchQuery)
+              || (d.courses || []).some(c => (c.name + ' ' + c.platform).toLowerCase().includes(searchQuery))
+              || (d.exercises || []).some(e => e.title.toLowerCase().includes(searchQuery));
+          }
+          return okF && okQ;
+        });
+        totalMatches += matches.length;
+
+        const row = document.createElement('div');
+        row.className = viewMode === 'list'
+          ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5'
+          : 'flex items-center justify-center gap-4';
+
+        tierSkills.forEach(skill => {
+          const st = getEffectiveStatus(skill);
+          const d = appData.skillsState[skill.id] || { courses: [], exercises: [] };
+          const h = parseTimeToHours(skill.estTime) + (d.exercises || []).reduce((a, e) => a + parseTimeToHours(e.estTime), 0);
+          const isMatch = matches.includes(skill);
+          const isSel = skill.id === selectedSkillId;
+
+          let stateClass = 'node-locked';
+          let chipHtml = '<span class="text-[10px] text-muiMuted">Bloqueado</span>';
+          let iconWrap = 'bg-[#121216] border-muiBorder text-muiMuted';
+
+          if (st === 'completed') {
+            stateClass = 'node-completed';
+            iconWrap = 'bg-muiPinkStrong/15 border-muiPink/40 text-muiPink';
+            chipHtml = `${h > 0 ? `<span class="text-[10px] text-muiMuted">${formatHours(h)} · </span>` : ''}<span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-muiPinkStrong text-white">Concluído</span>`;
+          } else if (st === 'in_progress') {
+            stateClass = 'node-in_progress';
+            iconWrap = 'bg-muiViolet/20 border-muiViolet/60 text-muiViolet';
+            chipHtml = `<span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-muiViolet/25 text-muiViolet border border-muiViolet/40">Em Progresso${h > 0 ? ` · ${formatHours(h)}` : ''}</span>`;
+          } else if (st === 'available') {
+            stateClass = 'node-available';
+            iconWrap = 'bg-[#121216] border-muiBorder text-muiText';
+            chipHtml = `<span class="text-[10px] text-muiMuted">${h > 0 ? `${formatHours(h)} · ` : ''}Disponível</span>`;
+          }
+
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.dataset.skillId = skill.id;
+          card.onclick = () => selectSkill(skill.id);
+          card.className = `skill-card text-left w-full ${viewMode === 'tree' ? 'max-w-[215px]' : ''} rounded-xl border px-3 py-2.5 transition-all duration-150 flex items-center gap-2.5 ${stateClass} ${isSel ? 'node-selected' : ''} ${!isMatch ? 'node-dimmed' : ''}`;
+          card.innerHTML = `
+            <div class="w-9 h-9 rounded-lg border flex items-center justify-center text-sm shrink-0 ${iconWrap}">
+              <i class="fa-solid ${skill.icon}"></i>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-medium text-muiText leading-snug truncate">${escapeHtml(skill.title)}</div>
+              <div class="mt-1 flex items-center gap-1 flex-wrap">${chipHtml}</div>
+            </div>
+          `;
+          row.appendChild(card);
+        });
+
+        container.appendChild(row);
+      });
+
+      empty.classList.toggle('hidden', totalMatches > 0);
+      requestAnimationFrame(drawConnectors);
+    }
+
+    function drawConnectors() {
+      const svg = document.getElementById('connectorSvg');
+      const inner = document.getElementById('treeInnerCanvas');
+      if (!svg || !inner || viewMode === 'list') {
+        if (svg) svg.innerHTML = '';
+        return;
+      }
+      const rect = inner.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+
+      svg.setAttribute('width', rect.width);
+      svg.setAttribute('height', rect.height);
+      svg.setAttribute('viewBox', `0 0 ${rect.width} ${rect.height}`);
+
+      let paths = `<defs><linearGradient id="gradActiveLink" x1="0%" y1="100%" x2="100%" y2="0%"><stop offset="0%" stop-color="#9D6BFF"/><stop offset="100%" stop-color="#F472B6"/></linearGradient></defs>`;
+
+      getAllSkills().forEach(skill => {
+        const tgt = document.querySelector(`[data-skill-id="${skill.id}"]`);
+        if (!tgt) return;
+        const tR = tgt.getBoundingClientRect();
+        // Bottom-up visual tree: line goes from prereq TOP to skill BOTTOM
+        const x2 = tR.left + tR.width / 2 - rect.left;
+        const y2 = tR.bottom - rect.top;
+
+        skill.prereqs.forEach(pid => {
+          const src = document.querySelector(`[data-skill-id="${pid}"]`);
+          if (!src) return;
+          const sR = src.getBoundingClientRect();
+          const x1 = sR.left + sR.width / 2 - rect.left;
+          const y1 = sR.top - rect.top;
+
+          const midY = (y1 + y2) / 2;
+          const d = `M ${x1} ${y1} C ${x1} ${midY}, ${x2} ${midY}, ${x2} ${y2}`;
+          const ps = getAllSkills().find(s => s.id === pid);
+          const srcDone = ps && getEffectiveStatus(ps) === 'completed';
+          const tgtActive = ['completed', 'in_progress'].includes(getEffectiveStatus(skill));
+
+          const stroke = (srcDone && tgtActive) ? 'url(#gradActiveLink)' : srcDone ? 'rgba(157, 107, 255, 0.45)' : 'rgba(62, 62, 82, 0.6)';
+          const sw = (srcDone && tgtActive) ? '2.4' : '1.5';
+          paths += `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" />`;
+        });
+      });
+
+      svg.innerHTML = paths;
+    }
+
+    // Render Right Drawer
+    function renderRightDrawer() {
+      const skill = getAllSkills().find(s => s.id === selectedSkillId) || DEFAULT_SKILLS[0];
+      if (!skill) return;
+      const tier = TIERS.find(t => t.id === skill.tier);
+      const st = ensureSkillState(skill.id);
+      const eff = getEffectiveStatus(skill);
+
+      document.getElementById('panelTitle').textContent = skill.title;
+      document.getElementById('panelIcon').className = `fa-solid ${skill.icon}`;
+      document.getElementById('panelTierChip').textContent = tier.levelLabel;
+      document.getElementById('panelDescription').textContent = skill.desc;
+      document.getElementById('panelDeleteSkillBtn').classList.toggle('hidden', !skill.isCustom);
+
+      const chip = document.getElementById('panelStatusChip');
+      if (eff === 'completed') {
+        chip.textContent = 'Concluído';
+        chip.className = 'text-[10px] font-medium px-2 py-0.5 rounded-full bg-muiPinkStrong text-white';
+      } else if (eff === 'in_progress') {
+        chip.textContent = 'Em Progresso';
+        chip.className = 'text-[10px] font-medium px-2 py-0.5 rounded-full bg-muiViolet/25 border border-muiViolet/40 text-muiViolet';
+      } else if (eff === 'available') {
+        chip.textContent = 'Disponível';
+        chip.className = 'text-[10px] font-medium px-2 py-0.5 rounded-full bg-muiPaperAlt border border-muiBorder text-muiText';
+      } else {
+        chip.textContent = 'Bloqueado';
+        chip.className = 'text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#121216] border border-muiBorder text-muiMuted';
+      }
+
+      // Status buttons
+      document.getElementById('statusBtnLocked').className = eff === 'locked'
+        ? 'py-1.5 px-2 rounded-lg border text-[11px] font-medium bg-[#121216] border-muiMuted text-muiText'
+        : 'py-1.5 px-2 rounded-lg border text-[11px] font-medium bg-transparent border-muiBorder text-muiMuted hover:text-muiText';
+      document.getElementById('statusBtnInProgress').className = eff === 'in_progress'
+        ? 'py-1.5 px-2 rounded-lg border text-[11px] font-medium bg-muiViolet/20 border-muiViolet text-muiViolet'
+        : 'py-1.5 px-2 rounded-lg border text-[11px] font-medium bg-transparent border-muiBorder text-muiMuted hover:border-muiViolet';
+      document.getElementById('statusBtnCompleted').className = eff === 'completed'
+        ? 'py-1.5 px-2 rounded-lg border text-[11px] font-medium bg-muiPinkStrong/20 border-muiPink text-muiPink'
+        : 'py-1.5 px-2 rounded-lg border text-[11px] font-medium bg-transparent border-muiBorder text-muiMuted hover:border-muiPink';
+
+      // Progress bar (hours from exercises)
+      let totalH = 0, doneH = 0;
+      (st.exercises || []).forEach(e => {
+        const h = parseTimeToHours(e.estTime);
+        totalH += h;
+        if (e.done) doneH += h;
+      });
+      const pct = totalH > 0 ? Math.round((doneH / totalH) * 100) : (eff === 'completed' ? 100 : 0);
+      document.getElementById('panelProgressBar').style.width = `${pct}%`;
+      document.getElementById('panelTimeSummary').textContent = `${formatHours(doneH)} / ${formatHours(totalH)} estimadas`;
+      document.getElementById('panelPctSummary').textContent = `${pct}%`;
+
+      // Prereqs
+      const pWrap = document.getElementById('panelPrereqsWrap');
+      const pEl = document.getElementById('panelPrereqs');
+      if (skill.prereqs && skill.prereqs.length) {
+        pWrap.classList.remove('hidden');
+        pEl.innerHTML = skill.prereqs.map(pid => {
+          const ps = getAllSkills().find(s => s.id === pid);
+          if (!ps) return '';
+          const d = getEffectiveStatus(ps) === 'completed';
+          return `<button onclick="selectSkill('${pid}')" class="px-2 py-0.5 rounded-full text-[10px] border ${d ? 'border-muiPink/40 bg-muiPinkStrong/15 text-muiPink' : 'border-muiBorder bg-[#121216] text-muiMuted'}">${d ? '✓ ' : ''}${escapeHtml(ps.title)}</button>`;
+        }).join('');
+      } else {
+        pWrap.classList.add('hidden');
+      }
+
+      // Exercises
+      document.getElementById('panelExCount').textContent = st.exercises.length;
+      const exList = document.getElementById('exercisesList');
+      if (!st.exercises.length) {
+        exList.innerHTML = '<p class="text-[11px] text-muiMuted text-center py-3">Nenhuma tarefa adicionada.</p>';
+      } else {
+        exList.innerHTML = st.exercises.map(ex => `
+          <div class="group flex items-center gap-2.5 py-1.5 px-2 rounded-lg hover:bg-muiPaperAlt/60 transition">
+            <input type="checkbox" ${ex.done ? 'checked' : ''} onchange="toggleExercise('${skill.id}','${ex.id}')"
+              class="w-4 h-4 accent-[#EC4899] cursor-pointer rounded shrink-0" />
+            <span class="flex-1 text-xs ${ex.done ? 'line-through text-muiMuted' : 'text-muiText'} truncate">${escapeHtml(ex.title)}</span>
+            <input type="text" value="${escapeHtml(ex.estTime || '')}" placeholder="h"
+              onchange="updateExerciseTime('${ex.id}', this.value)"
+              class="w-10 text-right bg-transparent text-[11px] text-muiMuted focus:text-muiText focus:outline-none" />
+            <button onclick="deleteExercise('${ex.id}')" title="Excluir" class="opacity-0 group-hover:opacity-100 text-muiMuted hover:text-red-400 transition">
+              <i class="fa-solid fa-xmark text-xs"></i>
+            </button>
+          </div>
+        `).join('');
+      }
+
+      // Courses
+      document.getElementById('panelCrCount').textContent = st.courses.length;
+      const crList = document.getElementById('coursesList');
+      if (!st.courses.length) {
+        crList.innerHTML = '<p class="text-[11px] text-muiMuted">Nenhum curso vinculado.</p>';
+      } else {
+        crList.innerHTML = st.courses.map(cr => `
+          <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#121216] border border-muiBorder">
+            <div class="min-w-0">
+              <div class="text-xs font-medium text-muiText truncate">${escapeHtml(cr.name)}</div>
+              <div class="text-[10px] text-muiMuted flex items-center gap-2">
+                <span>${escapeHtml(cr.status)}</span>
+                ${cr.estTime ? `<span>· ${escapeHtml(cr.estTime)}</span>` : ''}
+                ${cr.url ? `<a href="${escapeHtml(cr.url)}" target="_blank" rel="noopener noreferrer" class="text-muiPink hover:underline">Abrir</a>` : ''}
+              </div>
+            </div>
+            <button onclick="deleteCourse('${skill.id}','${cr.id}')" class="text-muiMuted hover:text-red-400 p-1">
+              <i class="fa-solid fa-trash-can text-[11px]"></i>
+            </button>
+          </div>
+        `).join('');
+      }
+
+      document.getElementById('skillNotesTextarea').value = st.notes || '';
+    }
+
+    // Secondary Views
+    function renderAllCoursesView() {
+      const el = document.getElementById('allCoursesList');
+      const items = [];
+      getAllSkills().forEach(sk => {
+        (appData.skillsState[sk.id]?.courses || []).forEach(c => items.push({ ...c, skillTitle: sk.title, skillId: sk.id }));
+      });
+      if (!items.length) {
+        el.innerHTML = '<p class="text-xs text-muiMuted col-span-full py-6 text-center">Nenhum curso cadastrado ainda. Selecione uma habilidade na árvore para adicionar.</p>';
+        return;
+      }
+      el.innerHTML = items.map(c => `
+        <div class="p-3.5 rounded-xl bg-[#121216] border border-muiBorder flex items-start justify-between gap-2">
+          <div>
+            <div class="text-sm font-medium text-muiText">${escapeHtml(c.name)}</div>
+            <div class="text-[11px] text-muiMuted mt-0.5">${escapeHtml(c.skillTitle)} · ${escapeHtml(c.status)} ${c.estTime ? `· ${escapeHtml(c.estTime)}` : ''}</div>
+          </div>
+          ${c.url ? `<a href="${escapeHtml(c.url)}" target="_blank" rel="noopener noreferrer" class="text-xs text-muiPink hover:underline">Abrir</a>` : ''}
+        </div>
+      `).join('');
+    }
+
+    function renderAllExercisesView() {
+      const el = document.getElementById('allExercisesList');
+      const items = [];
+      getAllSkills().forEach(sk => {
+        (appData.skillsState[sk.id]?.exercises || []).forEach(ex => items.push({ ...ex, skillTitle: sk.title, skillId: sk.id }));
+      });
+      if (!items.length) {
+        el.innerHTML = '<p class="text-xs text-muiMuted py-6 text-center">Nenhum exercício cadastrado ainda.</p>';
+        return;
+      }
+      el.innerHTML = items.map(ex => `
+        <div class="flex items-center gap-3 p-3 rounded-xl bg-[#121216] border border-muiBorder">
+          <input type="checkbox" ${ex.done ? 'checked' : ''} onchange="toggleExercise('${ex.skillId}','${ex.id}')" class="w-4 h-4 accent-[#EC4899] cursor-pointer" />
+          <div class="flex-1 min-w-0">
+            <div class="text-xs font-medium ${ex.done ? 'line-through text-muiMuted' : 'text-muiText'}">${escapeHtml(ex.title)}</div>
+            <div class="text-[10px] text-muiMuted">${escapeHtml(ex.skillTitle)}</div>
+          </div>
+          <span class="text-[11px] text-muiPink">${escapeHtml(ex.estTime || '')}</span>
+        </div>
+      `).join('');
+    }
+
+    function renderAnalyticsView() {
+      const skills = getAllSkills();
+      const done = skills.filter(s => getEffectiveStatus(s) === 'completed').length;
+      const inProg = skills.filter(s => getEffectiveStatus(s) === 'in_progress').length;
+      let exTotal = 0, exDone = 0, totalH = 0;
+      skills.forEach(s => {
+        const d = appData.skillsState[s.id] || {};
+        (d.exercises || []).forEach(e => { exTotal++; if (e.done) exDone++; totalH += parseTimeToHours(e.estTime); });
+        (d.courses || []).forEach(c => { totalH += parseTimeToHours(c.estTime); });
+      });
+
+      document.getElementById('analyticsGrid').innerHTML = `
+        <div class="p-3.5 rounded-xl bg-[#121216] border border-muiBorder"><span class="text-[11px] text-muiMuted">Concluídas</span><div class="text-xl font-bold text-muiPink mt-1">${done}/${skills.length}</div></div>
+        <div class="p-3.5 rounded-xl bg-[#121216] border border-muiBorder"><span class="text-[11px] text-muiMuted">Em Progresso</span><div class="text-xl font-bold text-muiViolet mt-1">${inProg}</div></div>
+        <div class="p-3.5 rounded-xl bg-[#121216] border border-muiBorder"><span class="text-[11px] text-muiMuted">Exercícios</span><div class="text-xl font-bold text-muiText mt-1">${exDone}/${exTotal}</div></div>
+        <div class="p-3.5 rounded-xl bg-[#121216] border border-muiBorder"><span class="text-[11px] text-muiMuted">Carga Total</span><div class="text-xl font-bold text-muiText mt-1">${formatHours(totalH)}</div></div>
+      `;
+
+      document.getElementById('analyticsTierBars').innerHTML = TIERS.map(t => {
+        const ts = skills.filter(s => s.tier === t.id);
+        const dc = ts.filter(s => getEffectiveStatus(s) === 'completed').length;
+        const p = ts.length ? Math.round((dc / ts.length) * 100) : 0;
+        return `
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs"><span class="text-muiText">${t.levelLabel} · ${t.short}</span><span class="text-muiMuted">${dc}/${ts.length} (${p}%)</span></div>
+            <div class="w-full h-2 rounded-full bg-[#121216] overflow-hidden"><div class="h-full mui-gradient-bar rounded-full" style="width:${p}%"></div></div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAll() {
+      renderStatsAndRail();
+      renderTree();
+      renderRightDrawer();
+      if (mainNav === 'courses') renderAllCoursesView();
+      if (mainNav === 'exercises') renderAllExercisesView();
+      if (mainNav === 'analytics') renderAnalyticsView();
+    }
+
+    // Listeners
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      searchQuery = e.target.value.trim().toLowerCase();
+      document.getElementById('clearSearchBtn').classList.toggle('hidden', !searchQuery);
+      renderTree();
+    });
+
+    window.addEventListener('resize', () => requestAnimationFrame(drawConnectors));
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(() => requestAnimationFrame(drawConnectors)).observe(document.getElementById('treeInnerCanvas'));
+    }
+
+    window.addEventListener('keydown', (e) => {
+      const tag = document.activeElement.tagName;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && tag !== 'INPUT' && tag !== 'TEXTAREA') {
+        e.preventDefault();
+        undoLastAction();
+      } else if (e.key === 'Escape') {
+        closeAddSkillModal();
+        closeResetModal();
+        closeHelpModal();
+      }
+    });
+
+    // Boot
+    loadData();
+    renderAll();
+  </script>
+</body>
+</html>
