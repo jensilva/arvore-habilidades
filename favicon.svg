@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="VFX Tracker">
+  <defs>
+    <!-- App surface gradient -->
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#221E2E" />
+      <stop offset="55%" stop-color="#1A1822" />
+      <stop offset="100%" stop-color="#121216" />
+    </linearGradient>
+
+    <!-- Primary brand gradient (#9D6BFF -> #EC4899 -> #F472B6) -->
+    <linearGradient id="brandGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#9D6BFF" />
+      <stop offset="55%" stop-color="#EC4899" />
+      <stop offset="100%" stop-color="#F472B6" />
+    </linearGradient>
+
+    <!-- Subtle inner border gradient -->
+    <linearGradient id="borderGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#9D6BFF" stop-opacity="0.75" />
+      <stop offset="100%" stop-color="#F472B6" stop-opacity="0.55" />
+    </linearGradient>
+
+    <!-- Soft glow behind the shield -->
+    <radialGradient id="glowGrad" cx="50%" cy="46%" r="45%">
+      <stop offset="0%" stop-color="#9D6BFF" stop-opacity="0.34" />
+      <stop offset="55%" stop-color="#EC4899" stop-opacity="0.12" />
+      <stop offset="100%" stop-color="#121216" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Left half shield soft fill -->
+    <linearGradient id="leftHalfGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#9D6BFF" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#9D6BFF" stop-opacity="0.08" />
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded square base (matches header brand container) -->
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#bgGrad)" />
+  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="14.25" fill="none" stroke="url(#borderGrad)" stroke-width="1.5" />
+
+  <!-- Subtle radial aura -->
+  <circle cx="32" cy="30" r="24" fill="url(#glowGrad)" />
+
+  <!-- Shield outline (inspired by fa-shield-halved in the header) -->
+  <!-- Left half: soft translucent violet fill -->
+  <path
+    d="M32 10 L13.5 17.5 V31.5 C13.5 42.8 21.3 50.6 32 54.5 Z"
+    fill="url(#leftHalfGrad)"
+  />
+  <!-- Right half: bold brand gradient fill -->
+  <path
+    d="M32 10 L50.5 17.5 V31.5 C50.5 42.8 42.7 50.6 32 54.5 Z"
+    fill="url(#brandGrad)"
+  />
+
+  <!-- Crisp outer shield stroke -->
+  <path
+    d="M32 10 L50.5 17.5 V31.5 C50.5 42.8 42.7 50.6 32 54.5 C21.3 50.6 13.5 42.8 13.5 31.5 V17.5 Z"
+    fill="none"
+    stroke="url(#brandGrad)"
+    stroke-width="2.5"
+    stroke-linejoin="round"
+  />
+
+  <!-- Center 4-point VFX spark bridging both halves -->
+  <path
+    d="M32 20.5 L34.8 29.2 L43.5 32 L34.8 34.8 L32 43.5 L29.2 34.8 L20.5 32 L29.2 29.2 Z"
+    fill="#F3F4F6"
+  />
+
+  <!-- Subtle skill-node accent dots on the left side -->
+  <circle cx="22.5" cy="23" r="1.9" fill="#9D6BFF" opacity="0.95" />
+  <circle cx="21.5" cy="40.5" r="1.5" fill="#F472B6" opacity="0.85" />
+</svg>
