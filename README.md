@@ -1,6 +1,6 @@
 VFX Tracker — Árvore de Habilidades (v2.0)
 
-🔗 Acesse o app online: https://jensilva.github.io/arvore-habilidades/vfx_tracker_arvore_de_habilidades%20v2.html
+🔗 Acesse o app online:[https://jensilva.github.io/arvore-habilidades/](https://jensilva.github.io/arvore-habilidades/)
 
 (Substitua SEU-USUARIO e NOME-DO-REPOSITORIO pelos dados do seu GitHub após ativar o GitHub Pages. Dica: se preferir abrir direto sem o nome do arquivo na URL, basta renomeá-lo para index.html.)
 
