@@ -400,8 +400,15 @@
             <div id="panelProgressBar" class="h-full mui-gradient-bar rounded-full transition-all duration-300" style="width: 0%;"></div>
           </div>
           <div class="flex items-center justify-between text-[11px] text-muiMuted">
-            <span id="panelTimeSummary">0h / 0h estimadas</span>
-            <span id="panelPctSummary" class="text-muiPink font-medium">0%</span>
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span id="panelTimeSummary">0h / 0h estimadas</span>
+              <button type="button" onclick="openEditHoursModal(selectedSkillId)" title="Editar horas estimadas"
+                aria-label="Editar horas estimadas"
+                class="p-1 rounded-md text-muiMuted hover:text-muiPink hover:bg-muiPinkStrong/15 transition flex items-center justify-center shrink-0">
+                <i class="fa-solid fa-pen text-[10px]"></i>
+              </button>
+            </div>
+            <span id="panelPctSummary" class="text-muiPink font-medium shrink-0">0%</span>
           </div>
         </div>
 
@@ -573,6 +580,49 @@
   </div>
 
   <!-- =========================================================
+       MODAL: EDITAR HORAS ESTIMADAS
+       ========================================================= -->
+  <div id="editHoursModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
+    <div class="mui-paper rounded-2xl max-w-sm w-full p-5 animate-modal">
+      <div class="flex items-start justify-between gap-3 mb-4">
+        <div class="min-w-0">
+          <h3 class="text-base font-bold text-muiText flex items-center gap-2">
+            <i class="fa-regular fa-clock text-muiViolet"></i> Editar Horas Estimadas
+          </h3>
+          <p id="editHoursSkillMeta" class="text-[11px] text-muiMuted mt-1 truncate"></p>
+        </div>
+        <button type="button" onclick="closeEditHoursModal()" class="text-muiMuted hover:text-muiText p-1 shrink-0">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <form onsubmit="submitEditHours(event)" class="space-y-3">
+        <div>
+          <label for="editHoursInput" class="text-xs font-medium text-muiMuted block mb-1">Horas Estimadas</label>
+          <input id="editHoursInput" type="text" placeholder="Ex: 24h, 1.5h, 90m"
+            class="mui-input w-full px-3 py-2 rounded-lg bg-[#121216] border border-muiBorder text-sm text-muiText placeholder-muiMuted" />
+          <div id="editHoursRecommendedWrap" class="hidden flex items-center justify-between gap-2 mt-1.5 text-[11px] text-muiMuted">
+            <span id="editHoursRecommendedText">Recomendado: 0h</span>
+            <button type="button" id="btnRestoreRecommendedHours" onclick="restoreRecommendedHours()"
+              class="text-muiViolet hover:text-muiPink transition font-medium">
+              Restaurar recomendado
+            </button>
+          </div>
+        </div>
+        <div class="flex items-center gap-2.5 pt-2">
+          <button type="button" onclick="closeEditHoursModal()"
+            class="flex-1 py-2 rounded-lg border border-muiBorder text-muiMuted text-xs font-medium hover:text-muiText transition">
+            Cancelar
+          </button>
+          <button type="submit"
+            class="flex-1 py-2 rounded-lg mui-gradient-bar text-white text-xs font-bold hover:opacity-95 transition">
+            Salvar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
        MODAL: RESET CONFIRMATION
        ========================================================= -->
   <div id="resetModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
@@ -670,25 +720,25 @@
     ];
 
     const DEFAULT_SKILLS = [
-      // LVL 0
-      { id: 'color_theory', tier: 'tier0', title: 'Teoria das Cores', icon: 'fa-palette', prereqs: [], desc: 'Contraste, leitura de silhueta e hierarquia visual para comunicar perigo, cura ou ambiente.' },
-      { id: 'silhouette_shape', tier: 'tier0', title: 'Silhueta e Forma', icon: 'fa-shapes', prereqs: [], desc: 'Shape language para fugir de formas genéricas e dar identidade única a cada efeito.' },
-      { id: 'animation_principles', tier: 'tier0', title: 'Princípios da Animação', icon: 'fa-person-running', prereqs: [], desc: 'Timing, easing, antecipação, impacto e dissipação com curvas de velocidade expressivas.' },
-      // LVL 15
-      { id: 'textures_2d', tier: 'tier1', title: 'Texturas e Ruído', icon: 'fa-braille', prereqs: ['color_theory', 'silhouette_shape'], desc: 'Alpha masks, gradientes, mapas de erosão e ruídos (Perlin, Voronoi, Simplex).' },
-      { id: 'flipbooks', tier: 'tier1', title: 'Flipbooks 2D', icon: 'fa-film', prereqs: ['animation_principles'], desc: 'Sequências quadro a quadro de fumaça, explosões e respingos em sprite sheets.' },
-      { id: 'basic_3d', tier: 'tier1', title: 'Modelagem 3D Básica', icon: 'fa-cube', prereqs: ['silhouette_shape'], desc: 'Malhas simples e otimizadas (cones, esferas, ribbons, slash meshes) com bom UV.' },
-      // LVL 35
-      { id: 'particle_systems', tier: 'tier2', title: 'Sistemas de Partículas', icon: 'fa-bahai', prereqs: ['textures_2d', 'flipbooks'], desc: 'Spawn rate, bursts, velocidade, gravidade, arrasto, colisão e rotação.' },
-      { id: 'shaders_materials', tier: 'tier2', title: 'Shaders e Materiais', icon: 'fa-gem', prereqs: ['flipbooks', 'basic_3d'], desc: 'UV panning/scrolling, erosão/dissolve, fresnel e depth fade.' },
-      // LVL 55
-      { id: 'combat_vfx', tier: 'tier3', title: 'VFX de Combate', icon: 'fa-fire-flame-curved', prereqs: ['particle_systems'], desc: 'Projetéis, muzzle flashes, rastros de espada, explosões e áreas de efeito (AoE).' },
-      { id: 'sync_camera', tier: 'tier3', title: 'Sincronia e Câmera', icon: 'fa-video', prereqs: ['particle_systems', 'shaders_materials'], desc: 'Integrar VFX com anim notifies, camera shake e hit-stop.' },
-      // LVL 75
-      { id: 'sim_vat', tier: 'tier4', title: 'Simulações de Fluidos', icon: 'fa-tornado', prereqs: ['combat_vfx'], desc: 'Simular fogo/fumaça/destruição no Blender ou Houdini e assar em flipbooks ou VAT.' },
-      { id: 'optimization', tier: 'tier4', title: 'Otimização & Performance', icon: 'fa-gauge-high', prereqs: ['sync_camera'], desc: 'Controlar overdraw, draw calls, resolução de texturas e shader complexity.' },
-      // LVL 100
-      { id: 'visual_storytelling', tier: 'tier5', title: 'Direção de Arte VFX', icon: 'fa-crown', prereqs: ['sim_vat', 'optimization'], desc: 'Consistência de estilo, clareza em cena caótica e storytelling visual.' }
+      // LVL 0 (38h)
+      { id: 'color_theory', tier: 'tier0', title: 'Teoria das Cores', estTime: '12h', icon: 'fa-palette', prereqs: [], desc: 'Contraste, leitura de silhueta e hierarquia visual para comunicar perigo, cura ou ambiente.' },
+      { id: 'silhouette_shape', tier: 'tier0', title: 'Silhueta e Forma', estTime: '10h', icon: 'fa-shapes', prereqs: [], desc: 'Shape language para fugir de formas genéricas e dar identidade única a cada efeito.' },
+      { id: 'animation_principles', tier: 'tier0', title: 'Princípios da Animação', estTime: '16h', icon: 'fa-person-running', prereqs: [], desc: 'Timing, easing, antecipação, impacto e dissipação com curvas de velocidade expressivas.' },
+      // LVL 15 (64h)
+      { id: 'textures_2d', tier: 'tier1', title: 'Texturas e Ruído', estTime: '24h', icon: 'fa-braille', prereqs: ['color_theory', 'silhouette_shape'], desc: 'Alpha masks, gradientes, mapas de erosão e ruídos (Perlin, Voronoi, Simplex).' },
+      { id: 'flipbooks', tier: 'tier1', title: 'Flipbooks 2D', estTime: '18h', icon: 'fa-film', prereqs: ['animation_principles'], desc: 'Sequências quadro a quadro de fumaça, explosões e respingos em sprite sheets.' },
+      { id: 'basic_3d', tier: 'tier1', title: 'Modelagem 3D Básica', estTime: '22h', icon: 'fa-cube', prereqs: ['silhouette_shape'], desc: 'Malhas simples e otimizadas (cones, esferas, ribbons, slash meshes) com bom UV.' },
+      // LVL 35 (52h)
+      { id: 'particle_systems', tier: 'tier2', title: 'Sistemas de Partículas', estTime: '24h', icon: 'fa-bahai', prereqs: ['textures_2d', 'flipbooks'], desc: 'Spawn rate, bursts, velocidade, gravidade, arrasto, colisão e rotação.' },
+      { id: 'shaders_materials', tier: 'tier2', title: 'Shaders e Materiais', estTime: '28h', icon: 'fa-gem', prereqs: ['flipbooks', 'basic_3d'], desc: 'UV panning/scrolling, erosão/dissolve, fresnel e depth fade.' },
+      // LVL 55 (34h)
+      { id: 'combat_vfx', tier: 'tier3', title: 'VFX de Combate', estTime: '18h', icon: 'fa-fire-flame-curved', prereqs: ['particle_systems'], desc: 'Projetéis, muzzle flashes, rastros de espada, explosões e áreas de efeito (AoE).' },
+      { id: 'sync_camera', tier: 'tier3', title: 'Sincronia e Câmera', estTime: '16h', icon: 'fa-video', prereqs: ['particle_systems', 'shaders_materials'], desc: 'Integrar VFX com anim notifies, camera shake e hit-stop.' },
+      // LVL 75 (55h)
+      { id: 'sim_vat', tier: 'tier4', title: 'Simulações de Fluidos', estTime: '30h', icon: 'fa-tornado', prereqs: ['combat_vfx'], desc: 'Simular fogo/fumaça/destruição no Blender ou Houdini e assar em flipbooks ou VAT.' },
+      { id: 'optimization', tier: 'tier4', title: 'Otimização & Performance', estTime: '25h', icon: 'fa-gauge-high', prereqs: ['sync_camera'], desc: 'Controlar overdraw, draw calls, resolução de texturas e shader complexity.' },
+      // LVL 100 (48h)
+      { id: 'visual_storytelling', tier: 'tier5', title: 'Direção de Arte VFX', estTime: '48h', icon: 'fa-crown', prereqs: ['sim_vat', 'optimization'], desc: 'Consistência de estilo, clareza em cena caótica e storytelling visual.' }
     ];
 
     let appData = { customSkills: [], skillsState: {} };
@@ -696,12 +746,28 @@
     let activeFilter = 'all';
     let searchQuery = '';
     let selectedSkillId = 'particle_systems';
+    let editingHoursSkillId = null;
     let viewMode = 'tree';
     let mainNav = 'tree';
     let toastTimeout = null;
     let notesSaveTimeout = null;
 
     function getAllSkills() { return [...DEFAULT_SKILLS, ...(appData.customSkills || [])]; }
+
+    function getSkillEstTime(skill) {
+      const st = appData.skillsState[skill.id];
+      if (st && Object.prototype.hasOwnProperty.call(st, 'estTime')) {
+        return String(st.estTime || '').trim();
+      }
+      return skill.estTime || '';
+    }
+
+    function getSkillTargetHours(skill) {
+      const estH = parseTimeToHours(getSkillEstTime(skill));
+      if (estH > 0) return estH;
+      const d = appData.skillsState[skill.id] || {};
+      return (d.exercises || []).reduce((a, e) => a + parseTimeToHours(e.estTime), 0);
+    }
 
     function ensureSkillState(skillId) {
       if (!appData.skillsState[skillId]) {
@@ -1087,6 +1153,68 @@
     function openHelpModal() { document.getElementById('helpModal').classList.remove('hidden'); }
     function closeHelpModal() { document.getElementById('helpModal').classList.add('hidden'); }
 
+    function openEditHoursModal(skillId) {
+      const skill = getAllSkills().find(s => s.id === skillId);
+      if (!skill) return;
+      editingHoursSkillId = skill.id;
+      const tier = TIERS.find(t => t.id === skill.tier);
+      document.getElementById('editHoursSkillMeta').textContent = `${tier ? tier.levelLabel + ' · ' : ''}${skill.title}`;
+      const input = document.getElementById('editHoursInput');
+      input.value = getSkillEstTime(skill);
+
+      const recWrap = document.getElementById('editHoursRecommendedWrap');
+      const recText = document.getElementById('editHoursRecommendedText');
+      const recBtn = document.getElementById('btnRestoreRecommendedHours');
+      if (!skill.isCustom && skill.estTime) {
+        recWrap.classList.remove('hidden');
+        recText.textContent = `Recomendado: ${skill.estTime}`;
+        const differs = getSkillEstTime(skill) !== skill.estTime;
+        recBtn.classList.toggle('hidden', !differs);
+      } else {
+        recWrap.classList.add('hidden');
+      }
+
+      document.getElementById('editHoursModal').classList.remove('hidden');
+      setTimeout(() => { input.focus(); input.select(); }, 30);
+    }
+
+    function closeEditHoursModal() {
+      editingHoursSkillId = null;
+      document.getElementById('editHoursModal').classList.add('hidden');
+    }
+
+    function restoreRecommendedHours() {
+      const skill = DEFAULT_SKILLS.find(s => s.id === editingHoursSkillId);
+      if (!skill || !skill.estTime) return;
+      document.getElementById('editHoursInput').value = skill.estTime;
+      document.getElementById('btnRestoreRecommendedHours').classList.add('hidden');
+    }
+
+    function submitEditHours(e) {
+      e.preventDefault();
+      if (!editingHoursSkillId) return;
+      const skill = getAllSkills().find(s => s.id === editingHoursSkillId);
+      if (!skill) return;
+      let val = document.getElementById('editHoursInput').value.trim();
+      if (val && /^\d+(?:[.,]\d+)?$/.test(val)) {
+        val = val.replace(',', '.') + 'h';
+      }
+      pushHistory();
+      if (skill.isCustom) {
+        skill.estTime = val;
+      }
+      const st = ensureSkillState(skill.id);
+      if (!skill.isCustom && skill.estTime && val === skill.estTime) {
+        delete st.estTime;
+      } else {
+        st.estTime = val;
+      }
+      saveData();
+      closeEditHoursModal();
+      renderAll();
+      showToast(`Horas estimadas de "${skill.title}" atualizadas para ${val ? formatHours(parseTimeToHours(val)) : '0h'}.`, 'success');
+    }
+
     // Render Stats & Left Level Rail
     function renderStatsAndRail() {
       const skills = getAllSkills();
@@ -1101,8 +1229,7 @@
 
         const d = appData.skillsState[sk.id] || {};
         if ((d.courses || []).length > 0) withCourses++;
-        totalHours += parseTimeToHours(sk.estTime);
-        (d.exercises || []).forEach(e => { totalHours += parseTimeToHours(e.estTime); });
+        totalHours += getSkillTargetHours(sk);
         (d.courses || []).forEach(c => { totalHours += parseTimeToHours(c.estTime); });
       });
 
@@ -1177,12 +1304,12 @@
         tierSkills.forEach(skill => {
           const st = getEffectiveStatus(skill);
           const d = appData.skillsState[skill.id] || { courses: [], exercises: [] };
-          const h = parseTimeToHours(skill.estTime) + (d.exercises || []).reduce((a, e) => a + parseTimeToHours(e.estTime), 0);
+          const h = getSkillTargetHours(skill);
           const isMatch = matches.includes(skill);
           const isSel = skill.id === selectedSkillId;
 
           let stateClass = 'node-locked';
-          let chipHtml = '<span class="text-[10px] text-muiMuted">Bloqueado</span>';
+          let chipHtml = `<span class="text-[10px] text-muiMuted">${h > 0 ? `${formatHours(h)} · ` : ''}Bloqueado</span>`;
           let iconWrap = 'bg-[#121216] border-muiBorder text-muiMuted';
 
           if (st === 'completed') {
@@ -1199,19 +1326,32 @@
             chipHtml = `<span class="text-[10px] text-muiMuted">${h > 0 ? `${formatHours(h)} · ` : ''}Disponível</span>`;
           }
 
-          const card = document.createElement('button');
-          card.type = 'button';
+          const card = document.createElement('div');
+          card.setAttribute('role', 'button');
+          card.setAttribute('tabindex', '0');
           card.dataset.skillId = skill.id;
           card.onclick = () => selectSkill(skill.id);
-          card.className = `skill-card text-left w-full ${viewMode === 'tree' ? 'max-w-[215px]' : ''} rounded-xl border px-3 py-2.5 transition-all duration-150 flex items-center gap-2.5 ${stateClass} ${isSel ? 'node-selected' : ''} ${!isMatch ? 'node-dimmed' : ''}`;
+          card.onkeydown = (e) => {
+            if (e.target === card && (e.key === 'Enter' || e.key === ' ')) {
+              e.preventDefault();
+              selectSkill(skill.id);
+            }
+          };
+          card.className = `skill-card group relative cursor-pointer text-left w-full ${viewMode === 'tree' ? 'max-w-[225px]' : ''} rounded-xl border px-3 py-2.5 transition-all duration-150 flex items-center gap-2.5 ${stateClass} ${isSel ? 'node-selected' : ''} ${!isMatch ? 'node-dimmed' : ''}`;
           card.innerHTML = `
             <div class="w-9 h-9 rounded-lg border flex items-center justify-center text-sm shrink-0 ${iconWrap}">
               <i class="fa-solid ${skill.icon}"></i>
             </div>
             <div class="min-w-0 flex-1">
               <div class="text-xs font-medium text-muiText leading-snug truncate">${escapeHtml(skill.title)}</div>
-              <div class="mt-1 flex items-center gap-1 flex-wrap">${chipHtml}</div>
+              <div class="mt-1 flex items-center gap-1 whitespace-nowrap">${chipHtml}</div>
             </div>
+            <button type="button" onclick="event.stopPropagation(); openEditHoursModal('${skill.id}')"
+              title="Editar horas estimadas"
+              aria-label="Editar horas estimadas de ${escapeHtml(skill.title)}"
+              class="absolute top-1.5 right-1.5 p-1 rounded-md bg-muiPaper/90 border border-muiBorder/80 text-muiMuted opacity-70 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 hover:text-muiPink hover:border-muiPink/60 transition leading-none">
+              <i class="fa-solid fa-pen text-[9px]"></i>
+            </button>
           `;
           row.appendChild(card);
         });
@@ -1309,16 +1449,15 @@
         ? 'py-1.5 px-2 rounded-lg border text-[11px] font-medium bg-muiPinkStrong/20 border-muiPink text-muiPink'
         : 'py-1.5 px-2 rounded-lg border text-[11px] font-medium bg-transparent border-muiBorder text-muiMuted hover:border-muiPink';
 
-      // Progress bar (hours from exercises)
-      let totalH = 0, doneH = 0;
+      // Progress bar (completed exercise hours vs node estimated hours)
+      const targetH = getSkillTargetHours(skill);
+      let doneH = 0;
       (st.exercises || []).forEach(e => {
-        const h = parseTimeToHours(e.estTime);
-        totalH += h;
-        if (e.done) doneH += h;
+        if (e.done) doneH += parseTimeToHours(e.estTime);
       });
-      const pct = totalH > 0 ? Math.round((doneH / totalH) * 100) : (eff === 'completed' ? 100 : 0);
+      const pct = eff === 'completed' ? 100 : (targetH > 0 ? Math.min(100, Math.round((doneH / targetH) * 100)) : 0);
       document.getElementById('panelProgressBar').style.width = `${pct}%`;
-      document.getElementById('panelTimeSummary').textContent = `${formatHours(doneH)} / ${formatHours(totalH)} estimadas`;
+      document.getElementById('panelTimeSummary').textContent = `${formatHours(doneH)} / ${formatHours(targetH)} estimadas`;
       document.getElementById('panelPctSummary').textContent = `${pct}%`;
 
       // Prereqs
@@ -1434,7 +1573,8 @@
       let exTotal = 0, exDone = 0, totalH = 0;
       skills.forEach(s => {
         const d = appData.skillsState[s.id] || {};
-        (d.exercises || []).forEach(e => { exTotal++; if (e.done) exDone++; totalH += parseTimeToHours(e.estTime); });
+        totalH += getSkillTargetHours(s);
+        (d.exercises || []).forEach(e => { exTotal++; if (e.done) exDone++; });
         (d.courses || []).forEach(c => { totalH += parseTimeToHours(c.estTime); });
       });
 
@@ -1486,6 +1626,7 @@
         undoLastAction();
       } else if (e.key === 'Escape') {
         closeAddSkillModal();
+        closeEditHoursModal();
         closeResetModal();
         closeHelpModal();
       }
