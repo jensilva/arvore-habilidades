@@ -160,6 +160,8 @@
       to { transform: translate(-50%, 0); opacity: 1; }
     }
     .animate-toast { animation: toastUp 0.22s ease-out forwards; }
+
+    .timer-clock { font-variant-numeric: tabular-nums; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -176,8 +178,14 @@
           <img src="logo.svg" alt="VFX Tracker" class="w-full h-full object-contain" />
         </div>
         <div class="flex items-center gap-2.5 min-w-0">
-          <span class="font-bold tracking-wider text-xs sm:text-base text-muiText whitespace-nowrap">VFX TRACKER</span>
-          <span class="hidden sm:inline-flex text-[0.6875rem] px-2.5 py-0.5 rounded-full border border-muiBorder bg-muiPaper text-muiMuted whitespace-nowrap">
+          <input id="brandTitleInput" type="text" value="VFX TRACKER" maxlength="24"
+            title="Clique para editar o nome" aria-label="Nome da árvore (editável)"
+            oninput="resizeBrandTitleInput()"
+            onchange="saveBrandTitle(this.value)"
+            onkeydown="handleBrandTitleKeydown(event)"
+            class="bg-transparent border border-transparent hover:border-muiBorder focus:border-muiPink focus:bg-[#121216] focus:outline-none rounded-md px-1 -ml-1 py-0.5 font-bold tracking-wider text-xs sm:text-base text-muiText whitespace-nowrap min-w-0 transition"
+            style="width: 12ch;" />
+          <span class="hidden 2xl:inline-flex text-[0.6875rem] px-2.5 py-0.5 rounded-full border border-muiBorder bg-muiPaper text-muiMuted whitespace-nowrap">
             Árvore de Habilidades
           </span>
         </div>
@@ -203,10 +211,34 @@
         </button>
       </nav>
 
-      <!-- Right Controls: Progress Pill, Search, Undo, Settings, Help -->
+      <!-- Right Controls: Active Timer, Progress Pill, Search, Undo, Settings, Help -->
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- Active Timer Pill (hidden when idle) -->
+        <div id="activeTimerPill"
+          class="hidden items-center gap-1.5 px-2 py-1 rounded-full bg-muiViolet/15 border border-muiViolet/60 text-muiText shrink-0"
+          role="status" aria-live="off">
+          <span id="headerTimerDot" class="w-2 h-2 rounded-full bg-muiViolet animate-pulse shrink-0"></span>
+          <button type="button" id="headerTimerFocusBtn" onclick="focusActiveTimerTarget()" title="Ir para a tarefa ou curso"
+            class="flex items-center gap-1.5 min-w-0 max-w-[11rem] text-left hover:opacity-90 transition">
+            <span id="headerTimerClock" class="timer-clock text-[0.6875rem] sm:text-xs font-bold text-muiText whitespace-nowrap">00:00:00</span>
+            <span id="headerTimerTitle" class="hidden 2xl:inline text-[0.6875rem] text-muiMuted truncate"></span>
+          </button>
+          <button type="button" id="headerTimerToggleBtn" onclick="toggleTimerPause()" title="Pausar cronômetro" aria-label="Pausar cronômetro"
+            class="w-6 h-6 shrink-0 rounded-full bg-muiPaperAlt/80 hover:bg-muiViolet/30 text-muiText transition flex items-center justify-center">
+            <i id="headerTimerToggleIcon" class="fa-solid fa-pause text-[0.5625rem]"></i>
+          </button>
+          <button type="button" onclick="stopAndSaveTimer()" title="Parar e salvar tempo" aria-label="Parar e salvar tempo"
+            class="w-6 h-6 shrink-0 rounded-full bg-muiPinkStrong hover:bg-muiPink text-white transition flex items-center justify-center">
+            <i class="fa-solid fa-stop text-[0.5625rem]"></i>
+          </button>
+          <button type="button" onclick="discardTimer()" title="Descartar sessão" aria-label="Descartar sessão"
+            class="w-5 h-5 shrink-0 rounded-full text-muiMuted hover:text-red-400 transition flex items-center justify-center">
+            <i class="fa-solid fa-xmark text-[0.625rem]"></i>
+          </button>
+        </div>
+
         <!-- Global Progress Pill -->
-        <div class="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-full bg-muiPinkStrong/15 border border-muiPinkStrong/35 text-[0.6875rem] font-medium text-muiText whitespace-nowrap">
+        <div id="globalProgressPillWrap" class="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-full bg-muiPinkStrong/15 border border-muiPinkStrong/35 text-[0.6875rem] font-medium text-muiText whitespace-nowrap">
           <span class="w-1.5 h-1.5 rounded-full bg-muiPink shrink-0"></span>
           <span id="globalProgressPill">Level 0 · 0% Concluído (0h)</span>
         </div>
@@ -215,7 +247,7 @@
         <div class="relative hidden sm:block">
           <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-muiMuted text-xs"></i>
           <input id="searchInput" type="text" placeholder="Buscar..."
-            class="mui-input w-32 xl:w-44 pl-8 pr-7 py-1.5 rounded-full bg-[#121216] border border-muiBorder text-xs text-muiText placeholder-muiMuted transition" />
+            class="mui-input w-28 2xl:w-44 pl-8 pr-7 py-1.5 rounded-full bg-[#121216] border border-muiBorder text-xs text-muiText placeholder-muiMuted transition" />
           <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-muiMuted hover:text-muiText">
             <i class="fa-solid fa-xmark text-[0.625rem]"></i>
           </button>
@@ -478,13 +510,24 @@
 
           <div id="exercisesList" class="space-y-1.5 max-h-56 overflow-y-auto pr-0.5"></div>
 
-          <!-- Quick Add Task Form (exact layout from reference) -->
+          <!-- Quick Add Task Form -->
           <form onsubmit="addExercise(event)" class="flex items-center gap-1.5 pt-1">
             <input id="exerciseTitleInput" type="text" required placeholder="+ Adicionar Tarefa"
               class="mui-input flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-[#121216] border border-muiBorder text-xs text-muiText placeholder-muiMuted" />
-            <input id="exerciseTimeInput" type="text" placeholder="Tempo (3h)"
-              class="mui-input w-24 shrink-0 px-2 py-1.5 rounded-lg bg-[#121216] border border-muiBorder text-xs text-muiText placeholder-muiMuted" />
-            <button type="submit" title="Adicionar tarefa"
+            <input id="exerciseTimeInput" type="text" inputmode="decimal" placeholder="Tempo"
+              aria-label="Tempo estimado da tarefa"
+              class="mui-input w-[3.75rem] shrink-0 px-2 py-1.5 rounded-lg bg-[#121216] border border-muiBorder text-xs text-muiText placeholder-muiMuted" />
+            <div class="flex items-center shrink-0 rounded-full bg-[#121216] border border-muiBorder p-0.5" role="group" aria-label="Unidade de tempo">
+              <button type="button" id="unitBtnM" onclick="setExerciseTimeUnit('m')" aria-pressed="true" title="Minutos"
+                class="px-1.5 py-1 rounded-full text-[0.625rem] font-semibold leading-none transition bg-muiViolet/25 text-muiViolet">
+                m
+              </button>
+              <button type="button" id="unitBtnH" onclick="setExerciseTimeUnit('h')" aria-pressed="false" title="Horas"
+                class="px-1.5 py-1 rounded-full text-[0.625rem] font-semibold leading-none transition text-muiMuted hover:text-muiText">
+                h
+              </button>
+            </div>
+            <button type="submit" title="Adicionar tarefa" aria-label="Adicionar tarefa"
               class="w-8 h-8 shrink-0 rounded-lg bg-muiPinkStrong/20 border border-muiPink/60 text-muiPink hover:bg-muiPinkStrong/35 transition flex items-center justify-center">
               <i class="fa-solid fa-plus text-xs"></i>
             </button>
@@ -941,6 +984,10 @@
        ========================================================= -->
   <script>
     const STORAGE_KEY = 'vfx_rpg_skill_tree_v2';
+    const TIMER_STORAGE_KEY = 'vfx_rpg_skill_tree_timer_v1';
+    let exerciseTimeUnit = 'm';
+    let activeTimer = null; // { kind: 'exercise'|'course', skillId, itemId, title, running, elapsedSec, startedAt }
+    let timerIntervalId = null;
 
     const TIERS = [
       { id: 'tier0', levelLabel: 'LVL 0', short: 'Fundamentos', title: 'Fundamentos' },
@@ -1238,12 +1285,277 @@
       showToast(`Status alterado para: ${map[newStatus]}`, newStatus === 'completed' ? 'success' : 'info');
     }
 
+    // Time unit toggle & formatting helpers
+    function setExerciseTimeUnit(unit) {
+      exerciseTimeUnit = unit === 'h' ? 'h' : 'm';
+      const btnM = document.getElementById('unitBtnM');
+      const btnH = document.getElementById('unitBtnH');
+      if (!btnM || !btnH) return;
+      const activeCls = 'bg-muiViolet/25 text-muiViolet';
+      const inactiveCls = 'text-muiMuted hover:text-muiText';
+      btnM.setAttribute('aria-pressed', String(exerciseTimeUnit === 'm'));
+      btnH.setAttribute('aria-pressed', String(exerciseTimeUnit === 'h'));
+      if (exerciseTimeUnit === 'm') {
+        btnM.className = `px-1.5 py-1 rounded-full text-[0.625rem] font-semibold leading-none transition ${activeCls}`;
+        btnH.className = `px-1.5 py-1 rounded-full text-[0.625rem] font-semibold leading-none transition ${inactiveCls}`;
+      } else {
+        btnH.className = `px-1.5 py-1 rounded-full text-[0.625rem] font-semibold leading-none transition ${activeCls}`;
+        btnM.className = `px-1.5 py-1 rounded-full text-[0.625rem] font-semibold leading-none transition ${inactiveCls}`;
+      }
+    }
+
+    function normalizeTimeWithUnit(raw, unit) {
+      const s = String(raw || '').trim();
+      if (!s) return '';
+      if (/[hm]/i.test(s)) return s;
+      const normalized = s.replace(',', '.');
+      if (/^\d+(?:\.\d+)?$/.test(normalized)) {
+        return `${normalized}${unit}`;
+      }
+      return s;
+    }
+
+    function formatClock(totalSec) {
+      const sec = Math.max(0, Math.floor(totalSec || 0));
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      const pad = n => String(n).padStart(2, '0');
+      return `${pad(h)}:${pad(m)}:${pad(s)}`;
+    }
+
+    function formatTrackedDuration(totalSec) {
+      const sec = Math.max(0, Math.floor(totalSec || 0));
+      if (sec < 60) return `${sec}s`;
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      if (h > 0 && m > 0) return `${h}h ${m}m`;
+      if (h > 0) return `${h}h`;
+      return `${m}m`;
+    }
+
+    function getTimerElapsedSec() {
+      if (!activeTimer) return 0;
+      let sec = Number(activeTimer.elapsedSec) || 0;
+      if (activeTimer.running && activeTimer.startedAt) {
+        sec += Math.max(0, (Date.now() - activeTimer.startedAt) / 1000);
+      }
+      return Math.floor(sec);
+    }
+
+    function isTimerTarget(kind, skillId, itemId) {
+      return !!(activeTimer && activeTimer.kind === kind && activeTimer.skillId === skillId && activeTimer.itemId === itemId);
+    }
+
+    function saveTimerState() {
+      try {
+        if (activeTimer) {
+          localStorage.setItem(TIMER_STORAGE_KEY, JSON.stringify(activeTimer));
+        } else {
+          localStorage.removeItem(TIMER_STORAGE_KEY);
+        }
+      } catch (e) { /* ignore storage errors */ }
+    }
+
+    function loadTimerState() {
+      try {
+        const raw = localStorage.getItem(TIMER_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.kind || !parsed.skillId || !parsed.itemId) return;
+        activeTimer = {
+          kind: parsed.kind === 'course' ? 'course' : 'exercise',
+          skillId: String(parsed.skillId),
+          itemId: String(parsed.itemId),
+          title: String(parsed.title || ''),
+          running: Boolean(parsed.running),
+          elapsedSec: Math.max(0, Number(parsed.elapsedSec) || 0),
+          startedAt: parsed.running && parsed.startedAt ? Number(parsed.startedAt) : null
+        };
+        if (activeTimer.running) ensureTimerLoop();
+      } catch (e) {
+        activeTimer = null;
+      }
+    }
+
+    function ensureTimerLoop() {
+      if (timerIntervalId) return;
+      timerIntervalId = setInterval(syncTimerUI, 1000);
+    }
+
+    function stopTimerLoop() {
+      if (timerIntervalId) {
+        clearInterval(timerIntervalId);
+        timerIntervalId = null;
+      }
+    }
+
+    function syncTimerUI() {
+      const pill = document.getElementById('activeTimerPill');
+      const progressWrap = document.getElementById('globalProgressPillWrap');
+      if (!pill) return;
+      if (!activeTimer) {
+        pill.classList.add('hidden');
+        pill.classList.remove('flex');
+        if (progressWrap) {
+          progressWrap.classList.remove('hidden');
+          progressWrap.classList.add('hidden', 'xl:flex');
+        }
+        stopTimerLoop();
+        return;
+      }
+      const clockText = formatClock(getTimerElapsedSec());
+      pill.classList.remove('hidden');
+      pill.classList.add('flex');
+      if (progressWrap) {
+        progressWrap.classList.remove('xl:flex');
+        progressWrap.classList.add('hidden');
+      }
+
+      const dot = document.getElementById('headerTimerDot');
+      const clockEl = document.getElementById('headerTimerClock');
+      const titleEl = document.getElementById('headerTimerTitle');
+      const focusBtn = document.getElementById('headerTimerFocusBtn');
+      const toggleBtn = document.getElementById('headerTimerToggleBtn');
+      const toggleIcon = document.getElementById('headerTimerToggleIcon');
+
+      if (clockEl) clockEl.textContent = clockText;
+      if (titleEl) titleEl.textContent = activeTimer.title || '';
+      if (focusBtn) focusBtn.title = activeTimer.title ? `Ir para: ${activeTimer.title}` : 'Ir para a tarefa ou curso';
+
+      if (activeTimer.running) {
+        pill.className = 'flex items-center gap-1.5 px-2 py-1 rounded-full bg-muiViolet/15 border border-muiViolet/60 text-muiText shrink-0';
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-muiViolet animate-pulse shrink-0';
+        if (toggleBtn) { toggleBtn.title = 'Pausar cronômetro'; toggleBtn.setAttribute('aria-label', 'Pausar cronômetro'); }
+        if (toggleIcon) toggleIcon.className = 'fa-solid fa-pause text-[0.5625rem]';
+      } else {
+        pill.className = 'flex items-center gap-1.5 px-2 py-1 rounded-full bg-amber-500/15 border border-amber-400/50 text-muiText shrink-0';
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-400 shrink-0';
+        if (toggleBtn) { toggleBtn.title = 'Retomar cronômetro'; toggleBtn.setAttribute('aria-label', 'Retomar cronômetro'); }
+        if (toggleIcon) toggleIcon.className = 'fa-solid fa-play text-[0.5625rem]';
+      }
+
+      document.querySelectorAll('[data-timer-clock="true"]').forEach(el => {
+        el.textContent = clockText;
+      });
+    }
+
+    function getTimerItemRef(timer) {
+      if (!timer) return null;
+      const st = appData.skillsState[timer.skillId];
+      if (!st) return null;
+      if (timer.kind === 'exercise') return (st.exercises || []).find(x => x.id === timer.itemId) || null;
+      return (st.courses || []).find(x => x.id === timer.itemId) || null;
+    }
+
+    function startTimer(kind, skillId, itemId) {
+      const st = ensureSkillState(skillId);
+      const item = kind === 'exercise'
+        ? (st.exercises || []).find(x => x.id === itemId)
+        : (st.courses || []).find(x => x.id === itemId);
+      if (!item) return;
+
+      if (isTimerTarget(kind, skillId, itemId)) {
+        toggleTimerPause();
+        return;
+      }
+
+      if (activeTimer) {
+        const curSec = getTimerElapsedSec();
+        if (curSec >= 1) {
+          const ok = confirm(`Há um cronômetro ativo em "${activeTimer.title}" (${formatClock(curSec)}).\n\nDeseja salvar o tempo atual e iniciar o novo?`);
+          if (!ok) return;
+          stopAndSaveTimer(true);
+        } else {
+          activeTimer = null;
+        }
+      }
+
+      activeTimer = {
+        kind,
+        skillId,
+        itemId,
+        title: kind === 'exercise' ? item.title : item.name,
+        running: true,
+        elapsedSec: 0,
+        startedAt: Date.now()
+      };
+      saveTimerState();
+      ensureTimerLoop();
+      renderAll();
+      syncTimerUI();
+      showToast(`Cronômetro iniciado: ${activeTimer.title}`, 'info');
+    }
+
+    function toggleTimerPause() {
+      if (!activeTimer) return;
+      if (activeTimer.running) {
+        activeTimer.elapsedSec = getTimerElapsedSec();
+        activeTimer.running = false;
+        activeTimer.startedAt = null;
+        stopTimerLoop();
+      } else {
+        activeTimer.running = true;
+        activeTimer.startedAt = Date.now();
+        ensureTimerLoop();
+      }
+      saveTimerState();
+      renderAll();
+      syncTimerUI();
+    }
+
+    function stopAndSaveTimer(silent = false) {
+      if (!activeTimer) return;
+      const elapsed = getTimerElapsedSec();
+      const target = getTimerItemRef(activeTimer);
+      const title = activeTimer.title;
+
+      activeTimer = null;
+      saveTimerState();
+      stopTimerLoop();
+
+      if (target && elapsed >= 1) {
+        pushHistory();
+        target.trackedSec = Math.max(0, Number(target.trackedSec) || 0) + elapsed;
+        saveData();
+        if (!silent) {
+          showToast(`Sessão de ${formatTrackedDuration(elapsed)} salva em "${title}".`, 'success');
+        }
+      } else if (!silent) {
+        showToast('Sessão encerrada.', 'info');
+      }
+
+      renderAll();
+      syncTimerUI();
+    }
+
+    function discardTimer() {
+      if (!activeTimer) return;
+      const elapsed = getTimerElapsedSec();
+      if (elapsed >= 10 && !confirm(`Descartar ${formatClock(elapsed)} de "${activeTimer.title}" sem salvar?`)) {
+        return;
+      }
+      activeTimer = null;
+      saveTimerState();
+      stopTimerLoop();
+      renderAll();
+      syncTimerUI();
+      showToast('Sessão descartada.', 'info');
+    }
+
+    function focusActiveTimerTarget() {
+      if (!activeTimer) return;
+      if (mainNav !== 'tree') setMainNav('tree');
+      selectSkill(activeTimer.skillId);
+    }
+
     // CRUD: Exercises
     function addExercise(e) {
       e.preventDefault();
       if (!selectedSkillId) return;
       const title = document.getElementById('exerciseTitleInput').value.trim();
-      const estTime = document.getElementById('exerciseTimeInput').value.trim();
+      const rawTime = document.getElementById('exerciseTimeInput').value.trim();
+      const estTime = normalizeTimeWithUnit(rawTime, exerciseTimeUnit);
       if (!title) return;
       pushHistory();
       ensureSkillState(selectedSkillId).exercises.push({ id: 'ex_' + Date.now(), title, estTime, done: false });
@@ -1273,11 +1585,17 @@
 
     function deleteExercise(exId) {
       if (!selectedSkillId) return;
+      if (isTimerTarget('exercise', selectedSkillId, exId)) {
+        activeTimer = null;
+        saveTimerState();
+        stopTimerLoop();
+      }
       pushHistory();
       const st = ensureSkillState(selectedSkillId);
       st.exercises = st.exercises.filter(x => x.id !== exId);
       saveData();
       renderAll();
+      syncTimerUI();
       showToast('Tarefa removida.', 'info');
     }
 
@@ -1308,11 +1626,17 @@
     }
 
     function deleteCourse(skillId, crId) {
+      if (isTimerTarget('course', skillId, crId)) {
+        activeTimer = null;
+        saveTimerState();
+        stopTimerLoop();
+      }
       pushHistory();
       const st = ensureSkillState(skillId);
       st.courses = st.courses.filter(c => c.id !== crId);
       saveData();
       renderAll();
+      syncTimerUI();
       showToast('Curso removido.', 'info');
     }
 
@@ -1375,12 +1699,47 @@
     const FONT_SCALE_MIN = 85;
     const FONT_SCALE_MAX = 160;
     const FONT_SCALE_DEFAULT = 100;
-    let appSettings = { fontScale: FONT_SCALE_DEFAULT };
+    const DEFAULT_APP_NAME = 'VFX TRACKER';
+    let appSettings = { fontScale: FONT_SCALE_DEFAULT, appName: DEFAULT_APP_NAME };
 
     function clampFontScale(val) {
       const n = Math.round(Number(val) / 5) * 5;
       if (!Number.isFinite(n)) return FONT_SCALE_DEFAULT;
       return Math.min(FONT_SCALE_MAX, Math.max(FONT_SCALE_MIN, n));
+    }
+
+    function resizeBrandTitleInput() {
+      const input = document.getElementById('brandTitleInput');
+      if (!input) return;
+      const len = Math.max(5, Math.min(18, (input.value || '').length + 1));
+      input.style.width = `${len}ch`;
+    }
+
+    function applyBrandTitle(name) {
+      const clean = String(name || '').trim() || DEFAULT_APP_NAME;
+      appSettings.appName = clean;
+      const input = document.getElementById('brandTitleInput');
+      if (input && input.value !== clean) input.value = clean;
+      resizeBrandTitleInput();
+      document.title = `${clean} — Árvore de Habilidades`;
+    }
+
+    function saveBrandTitle(val) {
+      applyBrandTitle(val);
+      saveSettings();
+    }
+
+    function handleBrandTitleKeydown(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        e.target.blur();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        e.target.value = appSettings.appName || DEFAULT_APP_NAME;
+        resizeBrandTitleInput();
+        e.target.blur();
+      }
     }
 
     function loadSettings() {
@@ -1389,11 +1748,15 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           appSettings.fontScale = clampFontScale(parsed && parsed.fontScale);
+          appSettings.appName = (parsed && typeof parsed.appName === 'string' && parsed.appName.trim())
+            ? parsed.appName.trim()
+            : DEFAULT_APP_NAME;
         }
       } catch {
-        appSettings = { fontScale: FONT_SCALE_DEFAULT };
+        appSettings = { fontScale: FONT_SCALE_DEFAULT, appName: DEFAULT_APP_NAME };
       }
       applyFontScale(appSettings.fontScale);
+      applyBrandTitle(appSettings.appName);
     }
 
     function saveSettings() {
@@ -1858,19 +2221,50 @@
       if (!st.exercises.length) {
         exList.innerHTML = '<p class="text-[0.6875rem] text-muiMuted text-center py-3">Nenhuma tarefa adicionada.</p>';
       } else {
-        exList.innerHTML = st.exercises.map(ex => `
-          <div class="group flex items-center gap-2.5 py-1.5 px-2 rounded-lg hover:bg-muiPaperAlt/60 transition">
-            <input type="checkbox" ${ex.done ? 'checked' : ''} onchange="toggleExercise('${skill.id}','${ex.id}')"
-              class="w-4 h-4 accent-[#EC4899] cursor-pointer rounded shrink-0" />
-            <span class="flex-1 text-xs ${ex.done ? 'line-through text-muiMuted' : 'text-muiText'} truncate">${escapeHtml(ex.title)}</span>
-            <input type="text" value="${escapeHtml(ex.estTime || '')}" placeholder="h"
-              onchange="updateExerciseTime('${ex.id}', this.value)"
-              class="w-10 text-right bg-transparent text-[0.6875rem] text-muiMuted focus:text-muiText focus:outline-none" />
-            <button onclick="deleteExercise('${ex.id}')" title="Excluir" class="opacity-0 group-hover:opacity-100 text-muiMuted hover:text-red-400 transition">
-              <i class="fa-solid fa-xmark text-xs"></i>
-            </button>
-          </div>
-        `).join('');
+        exList.innerHTML = st.exercises.map(ex => {
+          const isActive = isTimerTarget('exercise', skill.id, ex.id);
+          const isRunning = isActive && activeTimer.running;
+          const trackedBadge = ex.trackedSec > 0
+            ? `<span class="text-[0.625rem] text-muiViolet/90 timer-clock shrink-0" title="Tempo cronometrado"><i class="fa-regular fa-clock text-[0.5625rem] mr-0.5"></i>${formatTrackedDuration(ex.trackedSec)}</span>`
+            : '';
+          if (isActive) {
+            return `
+              <div class="group flex items-center gap-2 py-1.5 px-2 rounded-lg bg-muiViolet/10 border ${isRunning ? 'border-muiViolet/60' : 'border-amber-400/50'} transition">
+                <input type="checkbox" ${ex.done ? 'checked' : ''} onchange="toggleExercise('${skill.id}','${ex.id}')"
+                  class="w-4 h-4 accent-[#EC4899] cursor-pointer rounded shrink-0" />
+                <span class="flex-1 text-xs ${ex.done ? 'line-through text-muiMuted' : 'text-muiText'} truncate">${escapeHtml(ex.title)}</span>
+                <span data-timer-clock="true" class="timer-clock text-[0.6875rem] font-semibold ${isRunning ? 'text-muiViolet' : 'text-amber-300'} shrink-0">${formatClock(getTimerElapsedSec())}</span>
+                <button type="button" onclick="toggleTimerPause()" title="${isRunning ? 'Pausar cronômetro' : 'Retomar cronômetro'}" aria-label="${isRunning ? 'Pausar cronômetro' : 'Retomar cronômetro'}"
+                  class="w-5 h-5 shrink-0 rounded-full bg-muiPaperAlt hover:bg-muiViolet/30 text-muiText transition flex items-center justify-center">
+                  <i class="fa-solid ${isRunning ? 'fa-pause' : 'fa-play'} text-[0.5rem]"></i>
+                </button>
+                <button type="button" onclick="stopAndSaveTimer()" title="Parar e salvar tempo" aria-label="Parar e salvar tempo"
+                  class="w-5 h-5 shrink-0 rounded-full bg-muiPinkStrong hover:bg-muiPink text-white transition flex items-center justify-center">
+                  <i class="fa-solid fa-stop text-[0.5rem]"></i>
+                </button>
+              </div>
+            `;
+          }
+          return `
+            <div class="group flex items-center gap-2 py-1.5 px-2 rounded-lg hover:bg-muiPaperAlt/60 transition">
+              <input type="checkbox" ${ex.done ? 'checked' : ''} onchange="toggleExercise('${skill.id}','${ex.id}')"
+                class="w-4 h-4 accent-[#EC4899] cursor-pointer rounded shrink-0" />
+              <span class="flex-1 text-xs ${ex.done ? 'line-through text-muiMuted' : 'text-muiText'} truncate">${escapeHtml(ex.title)}</span>
+              ${trackedBadge}
+              <input type="text" value="${escapeHtml(ex.estTime || '')}" placeholder="h"
+                onchange="updateExerciseTime('${ex.id}', this.value)"
+                class="w-10 text-right bg-transparent text-[0.6875rem] text-muiMuted focus:text-muiText focus:outline-none shrink-0" />
+              <button type="button" onclick="startTimer('exercise','${skill.id}','${ex.id}')" title="Iniciar cronômetro" aria-label="Iniciar cronômetro"
+                class="w-5 h-5 shrink-0 rounded-full text-muiViolet/80 hover:text-muiViolet hover:bg-muiViolet/20 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 transition flex items-center justify-center">
+                <i class="fa-solid fa-play text-[0.5625rem]"></i>
+              </button>
+              <button onclick="deleteExercise('${ex.id}')" title="Excluir" aria-label="Excluir tarefa"
+                class="sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 text-muiMuted hover:text-red-400 transition shrink-0">
+                <i class="fa-solid fa-xmark text-xs"></i>
+              </button>
+            </div>
+          `;
+        }).join('');
       }
 
       // Courses
@@ -1879,21 +2273,47 @@
       if (!st.courses.length) {
         crList.innerHTML = '<p class="text-[0.6875rem] text-muiMuted">Nenhum curso vinculado.</p>';
       } else {
-        crList.innerHTML = st.courses.map(cr => `
-          <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#121216] border border-muiBorder">
-            <div class="min-w-0">
-              <div class="text-xs font-medium text-muiText truncate">${escapeHtml(cr.name)}</div>
-              <div class="text-[0.625rem] text-muiMuted flex items-center gap-2">
-                <span>${escapeHtml(cr.status)}</span>
-                ${cr.estTime ? `<span>· ${escapeHtml(cr.estTime)}</span>` : ''}
-                ${cr.url ? `<a href="${escapeHtml(cr.url)}" target="_blank" rel="noopener noreferrer" class="text-muiPink hover:underline">Abrir</a>` : ''}
+        crList.innerHTML = st.courses.map(cr => {
+          const isActive = isTimerTarget('course', skill.id, cr.id);
+          const isRunning = isActive && activeTimer.running;
+          const trackedMeta = cr.trackedSec > 0
+            ? `<span class="text-muiViolet/90 timer-clock" title="Tempo cronometrado">· <i class="fa-regular fa-clock text-[0.5625rem] mr-0.5"></i>${formatTrackedDuration(cr.trackedSec)}</span>`
+            : '';
+          return `
+            <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border transition ${isActive ? (isRunning ? 'bg-muiViolet/10 border-muiViolet/60' : 'bg-amber-500/10 border-amber-400/50') : 'bg-[#121216] border-muiBorder'}">
+              <div class="min-w-0">
+                <div class="text-xs font-medium text-muiText truncate">${escapeHtml(cr.name)}</div>
+                <div class="text-[0.625rem] text-muiMuted flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                  <span>${escapeHtml(cr.status)}</span>
+                  ${cr.estTime ? `<span>· ${escapeHtml(cr.estTime)}</span>` : ''}
+                  ${trackedMeta}
+                  ${cr.url ? `<a href="${escapeHtml(cr.url)}" target="_blank" rel="noopener noreferrer" class="text-muiPink hover:underline">Abrir</a>` : ''}
+                </div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                ${isActive ? `
+                  <span data-timer-clock="true" class="timer-clock text-[0.625rem] font-semibold ${isRunning ? 'text-muiViolet' : 'text-amber-300'} mr-0.5">${formatClock(getTimerElapsedSec())}</span>
+                  <button type="button" onclick="toggleTimerPause()" title="${isRunning ? 'Pausar cronômetro' : 'Retomar cronômetro'}" aria-label="${isRunning ? 'Pausar cronômetro' : 'Retomar cronômetro'}"
+                    class="w-6 h-6 rounded-lg bg-muiPaperAlt hover:bg-muiViolet/30 text-muiText transition flex items-center justify-center">
+                    <i class="fa-solid ${isRunning ? 'fa-pause' : 'fa-play'} text-[0.5625rem]"></i>
+                  </button>
+                  <button type="button" onclick="stopAndSaveTimer()" title="Parar e salvar tempo" aria-label="Parar e salvar tempo"
+                    class="w-6 h-6 rounded-lg bg-muiPinkStrong hover:bg-muiPink text-white transition flex items-center justify-center">
+                    <i class="fa-solid fa-stop text-[0.5625rem]"></i>
+                  </button>
+                ` : `
+                  <button type="button" onclick="startTimer('course','${skill.id}','${cr.id}')" title="Iniciar cronômetro do curso" aria-label="Iniciar cronômetro do curso"
+                    class="w-7 h-7 rounded-lg bg-muiViolet/15 border border-muiViolet/40 text-muiViolet hover:bg-muiViolet/25 transition flex items-center justify-center">
+                    <i class="fa-solid fa-stopwatch text-[0.6875rem]"></i>
+                  </button>
+                  <button onclick="deleteCourse('${skill.id}','${cr.id}')" title="Excluir curso" aria-label="Excluir curso" class="text-muiMuted hover:text-red-400 p-1">
+                    <i class="fa-solid fa-trash-can text-[0.6875rem]"></i>
+                  </button>
+                `}
               </div>
             </div>
-            <button onclick="deleteCourse('${skill.id}','${cr.id}')" class="text-muiMuted hover:text-red-400 p-1">
-              <i class="fa-solid fa-trash-can text-[0.6875rem]"></i>
-            </button>
-          </div>
-        `).join('');
+          `;
+        }).join('');
       }
 
       document.getElementById('skillNotesTextarea').value = st.notes || '';
@@ -1910,15 +2330,38 @@
         el.innerHTML = '<p class="text-xs text-muiMuted col-span-full py-6 text-center">Nenhum curso cadastrado ainda. Selecione uma habilidade na árvore para adicionar.</p>';
         return;
       }
-      el.innerHTML = items.map(c => `
-        <div class="p-3.5 rounded-xl bg-[#121216] border border-muiBorder flex items-start justify-between gap-2">
-          <div>
-            <div class="text-sm font-medium text-muiText">${escapeHtml(c.name)}</div>
-            <div class="text-[0.6875rem] text-muiMuted mt-0.5">${escapeHtml(c.skillTitle)} · ${escapeHtml(c.status)} ${c.estTime ? `· ${escapeHtml(c.estTime)}` : ''}</div>
+      el.innerHTML = items.map(c => {
+        const isActive = isTimerTarget('course', c.skillId, c.id);
+        const isRunning = isActive && activeTimer.running;
+        const trackedStr = c.trackedSec > 0 ? ` · <span class="text-muiViolet timer-clock">${formatTrackedDuration(c.trackedSec)}</span>` : '';
+        return `
+          <div class="p-3.5 rounded-xl border flex items-start justify-between gap-2 transition ${isActive ? (isRunning ? 'bg-muiViolet/10 border-muiViolet/60' : 'bg-amber-500/10 border-amber-400/50') : 'bg-[#121216] border-muiBorder'}">
+            <div class="min-w-0">
+              <div class="text-sm font-medium text-muiText truncate">${escapeHtml(c.name)}</div>
+              <div class="text-[0.6875rem] text-muiMuted mt-0.5">${escapeHtml(c.skillTitle)} · ${escapeHtml(c.status)} ${c.estTime ? `· ${escapeHtml(c.estTime)}` : ''}${trackedStr}</div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${isActive ? `
+                <span data-timer-clock="true" class="timer-clock text-[0.6875rem] font-semibold ${isRunning ? 'text-muiViolet' : 'text-amber-300'}">${formatClock(getTimerElapsedSec())}</span>
+                <button type="button" onclick="toggleTimerPause()" title="${isRunning ? 'Pausar cronômetro' : 'Retomar cronômetro'}" aria-label="${isRunning ? 'Pausar cronômetro' : 'Retomar cronômetro'}"
+                  class="w-7 h-7 rounded-lg bg-muiPaperAlt hover:bg-muiViolet/30 text-muiText transition flex items-center justify-center">
+                  <i class="fa-solid ${isRunning ? 'fa-pause' : 'fa-play'} text-[0.625rem]"></i>
+                </button>
+                <button type="button" onclick="stopAndSaveTimer()" title="Parar e salvar tempo" aria-label="Parar e salvar tempo"
+                  class="w-7 h-7 rounded-lg bg-muiPinkStrong hover:bg-muiPink text-white transition flex items-center justify-center">
+                  <i class="fa-solid fa-stop text-[0.625rem]"></i>
+                </button>
+              ` : `
+                <button type="button" onclick="startTimer('course','${c.skillId}','${c.id}')" title="Iniciar cronômetro do curso" aria-label="Iniciar cronômetro do curso"
+                  class="w-7 h-7 rounded-lg bg-muiViolet/15 border border-muiViolet/40 text-muiViolet hover:bg-muiViolet/25 transition flex items-center justify-center">
+                  <i class="fa-solid fa-stopwatch text-[0.6875rem]"></i>
+                </button>
+              `}
+              ${c.url ? `<a href="${escapeHtml(c.url)}" target="_blank" rel="noopener noreferrer" class="text-xs text-muiPink hover:underline ml-1">Abrir</a>` : ''}
+            </div>
           </div>
-          ${c.url ? `<a href="${escapeHtml(c.url)}" target="_blank" rel="noopener noreferrer" class="text-xs text-muiPink hover:underline">Abrir</a>` : ''}
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
     function renderAllExercisesView() {
@@ -1931,16 +2374,38 @@
         el.innerHTML = '<p class="text-xs text-muiMuted py-6 text-center">Nenhum exercício cadastrado ainda.</p>';
         return;
       }
-      el.innerHTML = items.map(ex => `
-        <div class="flex items-center gap-3 p-3 rounded-xl bg-[#121216] border border-muiBorder">
-          <input type="checkbox" ${ex.done ? 'checked' : ''} onchange="toggleExercise('${ex.skillId}','${ex.id}')" class="w-4 h-4 accent-[#EC4899] cursor-pointer" />
-          <div class="flex-1 min-w-0">
-            <div class="text-xs font-medium ${ex.done ? 'line-through text-muiMuted' : 'text-muiText'}">${escapeHtml(ex.title)}</div>
-            <div class="text-[0.625rem] text-muiMuted">${escapeHtml(ex.skillTitle)}</div>
+      el.innerHTML = items.map(ex => {
+        const isActive = isTimerTarget('exercise', ex.skillId, ex.id);
+        const isRunning = isActive && activeTimer.running;
+        const trackedStr = ex.trackedSec > 0 ? `<span class="text-[0.625rem] text-muiViolet timer-clock" title="Tempo cronometrado">${formatTrackedDuration(ex.trackedSec)}</span>` : '';
+        return `
+          <div class="flex items-center gap-3 p-3 rounded-xl border transition ${isActive ? (isRunning ? 'bg-muiViolet/10 border-muiViolet/60' : 'bg-amber-500/10 border-amber-400/50') : 'bg-[#121216] border-muiBorder'}">
+            <input type="checkbox" ${ex.done ? 'checked' : ''} onchange="toggleExercise('${ex.skillId}','${ex.id}')" class="w-4 h-4 accent-[#EC4899] cursor-pointer shrink-0" />
+            <div class="flex-1 min-w-0">
+              <div class="text-xs font-medium ${ex.done ? 'line-through text-muiMuted' : 'text-muiText'} truncate">${escapeHtml(ex.title)}</div>
+              <div class="text-[0.625rem] text-muiMuted">${escapeHtml(ex.skillTitle)}</div>
+            </div>
+            ${trackedStr}
+            <span class="text-[0.6875rem] text-muiPink shrink-0">${escapeHtml(ex.estTime || '')}</span>
+            ${isActive ? `
+              <span data-timer-clock="true" class="timer-clock text-[0.6875rem] font-semibold ${isRunning ? 'text-muiViolet' : 'text-amber-300'} shrink-0">${formatClock(getTimerElapsedSec())}</span>
+              <button type="button" onclick="toggleTimerPause()" title="${isRunning ? 'Pausar cronômetro' : 'Retomar cronômetro'}" aria-label="${isRunning ? 'Pausar cronômetro' : 'Retomar cronômetro'}"
+                class="w-7 h-7 shrink-0 rounded-lg bg-muiPaperAlt hover:bg-muiViolet/30 text-muiText transition flex items-center justify-center">
+                <i class="fa-solid ${isRunning ? 'fa-pause' : 'fa-play'} text-[0.625rem]"></i>
+              </button>
+              <button type="button" onclick="stopAndSaveTimer()" title="Parar e salvar tempo" aria-label="Parar e salvar tempo"
+                class="w-7 h-7 shrink-0 rounded-lg bg-muiPinkStrong hover:bg-muiPink text-white transition flex items-center justify-center">
+                <i class="fa-solid fa-stop text-[0.625rem]"></i>
+              </button>
+            ` : `
+              <button type="button" onclick="startTimer('exercise','${ex.skillId}','${ex.id}')" title="Iniciar cronômetro" aria-label="Iniciar cronômetro"
+                class="w-7 h-7 shrink-0 rounded-lg bg-muiViolet/15 border border-muiViolet/40 text-muiViolet hover:bg-muiViolet/25 transition flex items-center justify-center">
+                <i class="fa-solid fa-play text-[0.625rem]"></i>
+              </button>
+            `}
           </div>
-          <span class="text-[0.6875rem] text-muiPink">${escapeHtml(ex.estTime || '')}</span>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
     function renderAnalyticsView() {
@@ -2014,7 +2479,9 @@
     // Boot
     loadSettings();
     loadData();
+    loadTimerState();
     renderAll();
+    syncTimerUI();
     centerTreeScroll();
   </script>
 
