@@ -10,10 +10,10 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Font Awesome (icons) -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <!-- Google Fonts: Roboto & Inter (Material UI standard) -->
+  <!-- Google Fonts: Roboto (Material UI standard) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
   <script>
     (function () {
@@ -548,7 +548,7 @@
   <!-- =========================================================
        MODAL: NOVA HABILIDADE
        ========================================================= -->
-  <div id="addSkillModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
+  <div id="addSkillModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
     <div class="mui-paper rounded-2xl max-w-md w-full p-5 animate-modal">
       <div class="flex items-center justify-between mb-4">
         <h3 class="text-base font-bold text-muiText flex items-center gap-2">
@@ -557,8 +557,8 @@
         <div class="flex items-center gap-1.5">
           <button id="btnUndoModal" type="button" onclick="undoLastAction()" disabled title="Desfazer última alteração (Ctrl+Z)"
             aria-label="Desfazer última alteração"
-            class="px-2 py-1 rounded-lg border border-muiBorder bg-[#121216] text-muiMuted hover:text-muiText hover:border-muiPink disabled:opacity-35 disabled:cursor-not-allowed transition text-[11px] flex items-center gap-1">
-            <i class="fa-solid fa-rotate-left text-[10px]"></i>
+            class="px-2 py-1 rounded-lg border border-muiBorder bg-[#121216] text-muiMuted hover:text-muiText hover:border-muiPink disabled:opacity-35 disabled:cursor-not-allowed transition text-[0.6875rem] flex items-center gap-1">
+            <i class="fa-solid fa-rotate-left text-[0.625rem]"></i>
             <span>Desfazer</span>
           </button>
           <button type="button" onclick="closeAddSkillModal()" class="text-muiMuted hover:text-muiText p-1">
@@ -613,7 +613,7 @@
   <!-- =========================================================
        MODAL: EDITAR HORAS ESTIMADAS
        ========================================================= -->
-  <div id="editHoursModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
+  <div id="editHoursModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
     <div class="mui-paper rounded-2xl max-w-sm w-full p-5 animate-modal">
       <div class="flex items-start justify-between gap-3 mb-4">
         <div class="min-w-0">
@@ -658,7 +658,7 @@
        ========================================================= -->
   <div id="settingsModal" onclick="if (event.target === this) closeSettingsModal()"
     role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle"
-    class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
+    class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
     <div class="mui-paper rounded-2xl max-w-md w-full max-h-[calc(100vh-2rem)] overflow-y-auto p-5 animate-modal">
       <!-- Header (matches helpModal MUI pattern) -->
       <div class="flex items-start justify-between gap-3 mb-4">
@@ -769,7 +769,7 @@
   <!-- =========================================================
        MODAL: RESET CONFIRMATION
        ========================================================= -->
-  <div id="resetModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
+  <div id="resetModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
     <div class="mui-paper rounded-2xl max-w-sm w-full p-5 animate-modal text-center">
       <div class="w-11 h-11 rounded-full bg-red-500/15 border border-red-500/40 text-red-400 flex items-center justify-center mx-auto mb-3 text-lg">
         <i class="fa-solid fa-triangle-exclamation"></i>
@@ -792,7 +792,7 @@
   <!-- =========================================================
        MODAL: SOBRE O APP
        ========================================================= -->
-  <div id="helpModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
+  <div id="helpModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
     <div class="mui-paper rounded-2xl max-w-sm w-full p-5 animate-modal">
       <div class="flex items-start justify-between gap-3 mb-4">
         <div class="flex items-center gap-3">
@@ -844,7 +844,7 @@
        MODAL: SINCRONIZAÇÃO NA NUVEM
        ========================================================= -->
   <div id="cloudSyncModal" onclick="if(event.target === this) closeCloudSyncModal()"
-    class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
+    class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
     <div class="mui-paper rounded-2xl max-w-sm w-full p-5 animate-modal">
       <div class="flex items-start justify-between gap-3 mb-4">
         <div class="flex items-center gap-3">
@@ -854,7 +854,7 @@
           <div>
             <h2 class="text-sm font-bold text-muiText leading-tight">Sincronização na Nuvem</h2>
             <span id="syncStatusBadge"
-              class="inline-flex items-center gap-1.5 mt-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-muiPaperAlt border border-muiBorder text-muiMuted">
+              class="inline-flex items-center gap-1.5 mt-1 text-[0.625rem] font-medium px-2 py-0.5 rounded-full bg-muiPaperAlt border border-muiBorder text-muiMuted">
               <span id="syncStatusBadgeDot" class="w-1.5 h-1.5 rounded-full bg-muiMuted"></span>
               <span id="syncStatusBadgeText">Desconectado</span>
             </span>
@@ -868,32 +868,32 @@
       <div class="space-y-3 text-xs bg-[#121216] border border-muiBorder rounded-xl p-4">
         <div id="syncAccountRow" class="hidden flex items-center justify-between gap-2 pb-2 border-b border-muiBorder">
           <div class="min-w-0">
-            <span class="text-[10px] font-semibold uppercase tracking-wider text-muiMuted block">Conta conectada</span>
+            <span class="text-[0.625rem] font-semibold uppercase tracking-wider text-muiMuted block">Conta conectada</span>
             <p id="syncUserEmail" class="text-muiText font-medium truncate mt-0.5"></p>
           </div>
           <button type="button" onclick="signOutCloud()"
-            class="px-2.5 py-1 rounded-lg border border-muiBorder text-[11px] text-muiMuted hover:text-red-400 hover:border-red-400/50 transition shrink-0">
+            class="px-2.5 py-1 rounded-lg border border-muiBorder text-[0.6875rem] text-muiMuted hover:text-red-400 hover:border-red-400/50 transition shrink-0">
             Sair
           </button>
         </div>
 
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <span class="text-[10px] font-semibold uppercase tracking-wider text-muiMuted block mb-0.5">Status</span>
+            <span class="text-[0.625rem] font-semibold uppercase tracking-wider text-muiMuted block mb-0.5">Status</span>
             <p id="syncStatusDetail" class="text-muiText font-medium">Apenas local</p>
           </div>
           <div>
-            <span class="text-[10px] font-semibold uppercase tracking-wider text-muiMuted block mb-0.5">Último envio</span>
+            <span class="text-[0.625rem] font-semibold uppercase tracking-wider text-muiMuted block mb-0.5">Último envio</span>
             <p id="syncLastTime" class="text-muiText">—</p>
           </div>
         </div>
 
-        <div class="pt-2 border-t border-muiBorder text-[11px] text-muiMuted leading-relaxed space-y-1">
+        <div class="pt-2 border-t border-muiBorder text-[0.6875rem] text-muiMuted leading-relaxed space-y-1">
           <p><i class="fa-solid fa-hard-drive text-muiViolet mr-1.5"></i>Salvamento local imediato (<code class="text-muiText">localStorage</code>, funciona offline).</p>
           <p><i class="fa-regular fa-clock text-muiPink mr-1.5"></i>Auto-sync após <strong>60s</strong> sem editar ou ao minimizar/fechar a aba.</p>
         </div>
 
-        <div id="syncAuthErrorBox" class="hidden rounded-lg border border-red-400/40 bg-red-500/10 p-2.5 text-[11px] text-red-200 leading-relaxed">
+        <div id="syncAuthErrorBox" class="hidden rounded-lg border border-red-400/40 bg-red-500/10 p-2.5 text-[0.6875rem] text-red-200 leading-relaxed">
           <p id="syncAuthErrorText"></p>
           <a id="syncStandaloneLink" href="#" target="_blank" rel="noopener noreferrer"
             class="hidden inline-block mt-1.5 underline text-muiPink hover:text-white font-medium">
@@ -1621,7 +1621,7 @@
         const doneCount = ts.filter(s => getEffectiveStatus(s) === 'completed').length;
         const allDone = ts.length > 0 && doneCount === ts.length;
         const hasActive = ts.some(s => getEffectiveStatus(s) === 'in_progress');
-        const hexBg = allDone ? 'bg-muiPinkStrong/30 text-muiPink border-muiPink' : hasActive ? 'bg-muiViolet/30 text-muiViolet' : 'bg-[#121216] text-muiMuted';
+        const hexBg = allDone ? 'bg-muiPinkStrong/30 text-muiPink' : hasActive ? 'bg-muiViolet/30 text-muiViolet' : 'bg-[#121216] text-muiMuted';
         return `
           <div class="relative flex items-center gap-2.5 px-2.5 py-2 rounded-xl shrink-0 xl:shrink ${hasActive ? 'bg-muiPinkStrong/10 border border-muiPinkStrong/30' : 'border border-transparent'}">
             ${idx < reversed.length - 1 ? '<span class="hidden xl:block absolute left-[1.5625rem] top-11 w-[2px] h-5 bg-muiBorder"></span>' : ''}
@@ -2151,7 +2151,7 @@
         btn.title = 'Conectar Google para sincronizar';
         dot.classList.add('hidden');
         if (headerIcon) headerIcon.className = 'fa-solid fa-cloud text-muiMuted text-base';
-        if (badge) badge.className = 'inline-flex items-center gap-1.5 mt-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-muiPaperAlt border border-muiBorder text-muiMuted';
+        if (badge) badge.className = 'inline-flex items-center gap-1.5 mt-1 text-[0.625rem] font-medium px-2 py-0.5 rounded-full bg-muiPaperAlt border border-muiBorder text-muiMuted';
         if (badgeDot) badgeDot.className = 'w-1.5 h-1.5 rounded-full bg-muiMuted';
         if (badgeText) badgeText.textContent = 'Desconectado';
         if (detail) detail.textContent = syncMeta.dirty ? 'Pendente (local)' : 'Apenas local';
@@ -2165,7 +2165,7 @@
         btn.title = 'Sincronizando...';
         dot.className = 'absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-[#121216] bg-muiViolet';
         if (headerIcon) headerIcon.className = 'fa-solid fa-arrows-rotate fa-spin text-muiViolet text-base';
-        if (badge) badge.className = 'inline-flex items-center gap-1.5 mt-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-muiViolet/15 border border-muiViolet/40 text-muiViolet';
+        if (badge) badge.className = 'inline-flex items-center gap-1.5 mt-1 text-[0.625rem] font-medium px-2 py-0.5 rounded-full bg-muiViolet/15 border border-muiViolet/40 text-muiViolet';
         if (badgeDot) badgeDot.className = 'w-1.5 h-1.5 rounded-full bg-muiViolet';
         if (badgeText) badgeText.textContent = 'Sincronizando...';
         if (detail) detail.textContent = 'Sincronizando...';
@@ -2175,7 +2175,7 @@
         btn.title = 'Erro na sincronização — clique para tentar novamente';
         dot.className = 'absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-[#121216] bg-red-400';
         if (headerIcon) headerIcon.className = 'fa-solid fa-triangle-exclamation text-red-400 text-base';
-        if (badge) badge.className = 'inline-flex items-center gap-1.5 mt-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-red-500/15 border border-red-400/40 text-red-300';
+        if (badge) badge.className = 'inline-flex items-center gap-1.5 mt-1 text-[0.625rem] font-medium px-2 py-0.5 rounded-full bg-red-500/15 border border-red-400/40 text-red-300';
         if (badgeDot) badgeDot.className = 'w-1.5 h-1.5 rounded-full bg-red-400';
         if (badgeText) badgeText.textContent = 'Erro';
         if (detail) detail.textContent = 'Pendente (falha ao enviar)';
@@ -2186,7 +2186,7 @@
         btn.title = 'Pendente — envio automático em até 60s (clique para sincronizar)';
         dot.className = 'absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-[#121216] bg-amber-300';
         if (headerIcon) headerIcon.className = 'fa-solid fa-cloud-arrow-up text-amber-300 text-base';
-        if (badge) badge.className = 'inline-flex items-center gap-1.5 mt-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-300';
+        if (badge) badge.className = 'inline-flex items-center gap-1.5 mt-1 text-[0.625rem] font-medium px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-300';
         if (badgeDot) badgeDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-300';
         if (badgeText) badgeText.textContent = 'Pendente';
         if (detail) detail.textContent = 'Pendente';
@@ -2197,7 +2197,7 @@
         btn.title = 'Sincronizado';
         dot.className = 'absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-[#121216] bg-emerald-400';
         if (headerIcon) headerIcon.className = 'fa-solid fa-cloud text-emerald-400 text-base';
-        if (badge) badge.className = 'inline-flex items-center gap-1.5 mt-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300';
+        if (badge) badge.className = 'inline-flex items-center gap-1.5 mt-1 text-[0.625rem] font-medium px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300';
         if (badgeDot) badgeDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
         if (badgeText) badgeText.textContent = 'Sincronizado';
         if (detail) detail.textContent = 'Sincronizado';
