@@ -163,46 +163,46 @@
        MUI APP BAR (Top Navigation)
        ========================================================= -->
   <header class="sticky top-0 z-30 bg-[#18181F]/95 backdrop-blur-md border-b border-muiBorder">
-    <div class="max-w-[100rem] mx-auto px-4 sm:px-5 h-16 flex items-center justify-between gap-3">
+    <div class="max-w-[100rem] mx-auto px-3 sm:px-5 h-16 flex items-center justify-between gap-2 sm:gap-3">
 
       <!-- Brand -->
-      <div class="flex items-center gap-3 shrink-0">
-        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-muiViolet/25 to-muiPinkStrong/25 border border-muiViolet/50 flex items-center justify-center">
-          <i class="fa-solid fa-shield-halved text-muiPink text-sm"></i>
+      <div class="flex items-center gap-2 sm:gap-3 min-w-0 shrink-0">
+        <div class="w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-lg bg-gradient-to-br from-muiViolet/25 to-muiPinkStrong/25 border border-muiViolet/50 flex items-center justify-center">
+          <i class="fa-solid fa-shield-halved text-muiPink text-xs sm:text-sm"></i>
         </div>
-        <div class="flex items-center gap-2.5">
-          <span class="font-bold tracking-wider text-sm sm:text-base text-muiText">VFX TRACKER</span>
-          <span class="hidden sm:inline-flex text-[0.6875rem] px-2.5 py-0.5 rounded-full border border-muiBorder bg-muiPaper text-muiMuted">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="font-bold tracking-wider text-xs sm:text-base text-muiText whitespace-nowrap">VFX TRACKER</span>
+          <span class="hidden sm:inline-flex text-[0.6875rem] px-2.5 py-0.5 rounded-full border border-muiBorder bg-muiPaper text-muiMuted whitespace-nowrap">
             Árvore de Habilidades
           </span>
         </div>
       </div>
 
       <!-- Navigation Tabs -->
-      <nav class="hidden lg:flex items-center gap-1 h-full" aria-label="Navegação principal">
+      <nav class="hidden lg:flex items-center gap-1 h-full shrink-0" aria-label="Navegação principal">
         <button onclick="setMainNav('tree')" id="navBtnTree"
-          class="main-nav-btn h-full px-4 text-xs font-medium flex items-center gap-2 border-b-2 border-muiPink text-muiText transition">
+          class="main-nav-btn h-full px-3 xl:px-4 text-xs font-medium flex items-center gap-2 border-b-2 border-muiPink text-muiText whitespace-nowrap transition">
           <i class="fa-solid fa-diagram-project text-muiPink"></i> Árvore
         </button>
         <button onclick="setMainNav('courses')" id="navBtnCourses"
-          class="main-nav-btn h-full px-4 text-xs font-medium flex items-center gap-2 border-b-2 border-transparent text-muiMuted hover:text-muiText transition">
+          class="main-nav-btn h-full px-3 xl:px-4 text-xs font-medium flex items-center gap-2 border-b-2 border-transparent text-muiMuted hover:text-muiText whitespace-nowrap transition">
           <i class="fa-solid fa-graduation-cap"></i> Meus Cursos
         </button>
         <button onclick="setMainNav('exercises')" id="navBtnExercises"
-          class="main-nav-btn h-full px-4 text-xs font-medium flex items-center gap-2 border-b-2 border-transparent text-muiMuted hover:text-muiText transition">
+          class="main-nav-btn h-full px-3 xl:px-4 text-xs font-medium flex items-center gap-2 border-b-2 border-transparent text-muiMuted hover:text-muiText whitespace-nowrap transition">
           <i class="fa-solid fa-dumbbell"></i> Exercícios
         </button>
         <button onclick="setMainNav('analytics')" id="navBtnAnalytics"
-          class="main-nav-btn h-full px-4 text-xs font-medium flex items-center gap-2 border-b-2 border-transparent text-muiMuted hover:text-muiText transition">
+          class="main-nav-btn h-full px-3 xl:px-4 text-xs font-medium flex items-center gap-2 border-b-2 border-transparent text-muiMuted hover:text-muiText whitespace-nowrap transition">
           <i class="fa-solid fa-chart-column"></i> Análises
         </button>
       </nav>
 
-      <!-- Right Controls: Progress Pill, Search, Undo, Export/Import, Help -->
-      <div class="flex items-center gap-2">
+      <!-- Right Controls: Progress Pill, Search, Undo, Settings, Help -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <!-- Global Progress Pill -->
-        <div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-muiPinkStrong/15 border border-muiPinkStrong/35 text-[0.6875rem] font-medium text-muiText">
-          <span class="w-1.5 h-1.5 rounded-full bg-muiPink"></span>
+        <div class="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-full bg-muiPinkStrong/15 border border-muiPinkStrong/35 text-[0.6875rem] font-medium text-muiText whitespace-nowrap">
+          <span class="w-1.5 h-1.5 rounded-full bg-muiPink shrink-0"></span>
           <span id="globalProgressPill">Level 0 · 0% Concluído (0h)</span>
         </div>
 
@@ -210,31 +210,31 @@
         <div class="relative hidden sm:block">
           <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-muiMuted text-xs"></i>
           <input id="searchInput" type="text" placeholder="Buscar..."
-            class="mui-input w-36 xl:w-44 pl-8 pr-7 py-1.5 rounded-full bg-[#121216] border border-muiBorder text-xs text-muiText placeholder-muiMuted transition" />
+            class="mui-input w-32 xl:w-44 pl-8 pr-7 py-1.5 rounded-full bg-[#121216] border border-muiBorder text-xs text-muiText placeholder-muiMuted transition" />
           <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-muiMuted hover:text-muiText">
             <i class="fa-solid fa-xmark text-[0.625rem]"></i>
           </button>
         </div>
 
-        <button onclick="openAddSkillModal()" title="Nova Habilidade"
-          class="p-2 rounded-lg border border-muiViolet/50 bg-muiViolet/15 text-muiViolet hover:bg-muiViolet/25 transition">
+        <button onclick="openAddSkillModal()" title="Nova Habilidade" aria-label="Nova Habilidade"
+          class="w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-lg border border-muiViolet/50 bg-muiViolet/15 text-muiViolet hover:bg-muiViolet/25 transition flex items-center justify-center">
           <i class="fa-solid fa-plus text-xs"></i>
         </button>
 
-        <button id="btnUndo" onclick="undoLastAction()" disabled title="Desfazer (Ctrl+Z)"
-          class="p-2 rounded-lg border border-muiBorder bg-muiPaper text-muiMuted hover:text-muiText hover:border-muiPink disabled:opacity-35 disabled:cursor-not-allowed transition">
+        <button id="btnUndo" onclick="undoLastAction()" disabled title="Desfazer (Ctrl+Z)" aria-label="Desfazer"
+          class="w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-lg border border-muiBorder bg-muiPaper text-muiMuted hover:text-muiText hover:border-muiPink disabled:opacity-35 disabled:cursor-not-allowed transition flex items-center justify-center">
           <i class="fa-solid fa-rotate-left text-xs"></i>
         </button>
 
         <button id="btnSettings" onclick="openSettingsModal()" title="Configurações"
           aria-label="Configurações"
-          class="p-2 rounded-lg border border-muiBorder bg-muiPaper text-muiMuted hover:text-muiText hover:border-muiViolet transition">
+          class="w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-lg border border-muiBorder bg-muiPaper text-muiMuted hover:text-muiText hover:border-muiViolet transition flex items-center justify-center">
           <i class="fa-solid fa-gear text-xs"></i>
         </button>
         <input id="importFileInput" type="file" accept=".json" class="hidden" onchange="handleImportFile(event)" />
 
-        <button onclick="openHelpModal()" title="Sobre o App"
-          class="px-2.5 py-1.5 rounded-full border border-muiPinkStrong/40 bg-muiPinkStrong/15 text-muiPink hover:bg-muiPinkStrong/25 transition flex items-center gap-1.5 text-[0.6875rem] font-medium">
+        <button onclick="openHelpModal()" title="Sobre o App" aria-label="Sobre o App"
+          class="h-8 sm:h-9 px-2 sm:px-2.5 shrink-0 rounded-full border border-muiPinkStrong/40 bg-muiPinkStrong/15 text-muiPink hover:bg-muiPinkStrong/25 transition flex items-center gap-1 sm:gap-1.5 text-[0.6875rem] font-medium whitespace-nowrap">
           <i class="fa-solid fa-circle-info text-xs"></i>
           <span>v2.0</span>
         </button>
@@ -242,11 +242,11 @@
     </div>
 
     <!-- Mobile Nav Tabs -->
-    <div class="flex lg:hidden border-t border-muiBorder px-2 overflow-x-auto">
-      <button onclick="setMainNav('tree')" class="mobile-nav-btn flex-1 min-w-[4.875rem] py-2.5 text-[0.6875rem] font-medium border-b-2 border-muiPink text-muiText" data-nav="tree">Árvore</button>
-      <button onclick="setMainNav('courses')" class="mobile-nav-btn flex-1 min-w-[5.75rem] py-2.5 text-[0.6875rem] font-medium border-b-2 border-transparent text-muiMuted" data-nav="courses">Cursos</button>
-      <button onclick="setMainNav('exercises')" class="mobile-nav-btn flex-1 min-w-[5.25rem] py-2.5 text-[0.6875rem] font-medium border-b-2 border-transparent text-muiMuted" data-nav="exercises">Exercícios</button>
-      <button onclick="setMainNav('analytics')" class="mobile-nav-btn flex-1 min-w-[5rem] py-2.5 text-[0.6875rem] font-medium border-b-2 border-transparent text-muiMuted" data-nav="analytics">Análises</button>
+    <div class="flex lg:hidden border-t border-muiBorder px-1 overflow-x-auto">
+      <button onclick="setMainNav('tree')" class="mobile-nav-btn flex-1 min-w-0 px-2 py-2.5 text-[0.6875rem] font-medium whitespace-nowrap border-b-2 border-muiPink text-muiText" data-nav="tree">Árvore</button>
+      <button onclick="setMainNav('courses')" class="mobile-nav-btn flex-1 min-w-0 px-2 py-2.5 text-[0.6875rem] font-medium whitespace-nowrap border-b-2 border-transparent text-muiMuted" data-nav="courses">Cursos</button>
+      <button onclick="setMainNav('exercises')" class="mobile-nav-btn flex-1 min-w-0 px-2 py-2.5 text-[0.6875rem] font-medium whitespace-nowrap border-b-2 border-transparent text-muiMuted" data-nav="exercises">Exercícios</button>
+      <button onclick="setMainNav('analytics')" class="mobile-nav-btn flex-1 min-w-0 px-2 py-2.5 text-[0.6875rem] font-medium whitespace-nowrap border-b-2 border-transparent text-muiMuted" data-nav="analytics">Análises</button>
     </div>
   </header>
 
@@ -316,6 +316,10 @@
 
         <!-- Skill Tree Graph Container -->
         <div class="mui-paper rounded-2xl p-4 sm:p-6 flex-1 relative overflow-hidden">
+          <div id="treeMobileHint" class="md:hidden flex items-center justify-center gap-1.5 text-[0.625rem] text-muiMuted mb-3">
+            <i class="fa-solid fa-arrows-left-right text-muiViolet"></i>
+            <span>Deslize para os lados ou use Modo Lista</span>
+          </div>
           <div id="treeScrollWrapper" class="relative overflow-x-auto pb-2 -mx-2 px-2">
             <div id="treeInnerCanvas" class="relative min-w-[47.5rem] md:min-w-0">
               <!-- Dynamic SVG Connectors -->
@@ -378,7 +382,7 @@
     <!-- =====================================================
          RIGHT DRAWER: SELECTED SKILL DETAILS (MUI PAPER)
          ===================================================== -->
-    <aside id="rightDrawer" class="xl:w-[21.25rem] 2xl:w-[23.125rem] shrink-0">
+    <aside id="rightDrawer" class="xl:w-[21.25rem] 2xl:w-[23.125rem] shrink-0 scroll-mt-28 xl:scroll-mt-20">
       <div class="mui-paper rounded-2xl p-4 sm:p-5 xl:sticky xl:top-20 flex flex-col gap-4 max-h-[calc(100vh-6rem)] overflow-y-auto">
 
         <!-- Header -->
@@ -1012,6 +1016,16 @@
       return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
     }
 
+    function centerTreeScroll() {
+      const wrap = document.getElementById('treeScrollWrapper');
+      if (!wrap || viewMode !== 'tree') return;
+      requestAnimationFrame(() => {
+        if (wrap.scrollWidth > wrap.clientWidth) {
+          wrap.scrollLeft = Math.round((wrap.scrollWidth - wrap.clientWidth) / 2);
+        }
+      });
+    }
+
     // Navigation between Árvore / Meus Cursos / Exercícios / Análises
     function setMainNav(tab) {
       mainNav = tab;
@@ -1021,17 +1035,22 @@
         const btn = document.getElementById('navBtn' + cap);
         if (btn) {
           btn.className = t === tab
-            ? 'main-nav-btn h-full px-4 text-xs font-medium flex items-center gap-2 border-b-2 border-muiPink text-muiText transition'
-            : 'main-nav-btn h-full px-4 text-xs font-medium flex items-center gap-2 border-b-2 border-transparent text-muiMuted hover:text-muiText transition';
+            ? 'main-nav-btn h-full px-3 xl:px-4 text-xs font-medium flex items-center gap-2 border-b-2 border-muiPink text-muiText whitespace-nowrap transition'
+            : 'main-nav-btn h-full px-3 xl:px-4 text-xs font-medium flex items-center gap-2 border-b-2 border-transparent text-muiMuted hover:text-muiText whitespace-nowrap transition';
         }
       });
       document.querySelectorAll('.mobile-nav-btn').forEach(b => {
         const active = b.dataset.nav === tab;
         b.className = active
-          ? 'mobile-nav-btn flex-1 min-w-[4.875rem] py-2.5 text-[0.6875rem] font-medium border-b-2 border-muiPink text-muiText'
-          : 'mobile-nav-btn flex-1 min-w-[4.875rem] py-2.5 text-[0.6875rem] font-medium border-b-2 border-transparent text-muiMuted';
+          ? 'mobile-nav-btn flex-1 min-w-0 px-2 py-2.5 text-[0.6875rem] font-medium whitespace-nowrap border-b-2 border-muiPink text-muiText'
+          : 'mobile-nav-btn flex-1 min-w-0 px-2 py-2.5 text-[0.6875rem] font-medium whitespace-nowrap border-b-2 border-transparent text-muiMuted';
       });
-      if (tab === 'tree') requestAnimationFrame(drawConnectors);
+      if (tab === 'tree') {
+        requestAnimationFrame(() => {
+          drawConnectors();
+          centerTreeScroll();
+        });
+      }
       if (tab === 'courses') renderAllCoursesView();
       if (tab === 'exercises') renderAllExercisesView();
       if (tab === 'analytics') renderAnalyticsView();
@@ -1043,18 +1062,22 @@
       const btnL = document.getElementById('btnViewList');
       const wrap = document.getElementById('treeScrollWrapper');
       const inner = document.getElementById('treeInnerCanvas');
+      const hint = document.getElementById('treeMobileHint');
       if (mode === 'tree') {
         btnT.className = 'px-3 py-1 rounded-full text-[0.6875rem] font-medium flex items-center gap-1.5 transition bg-muiPinkStrong/20 text-muiPink border border-muiPinkStrong/40';
         btnL.className = 'px-3 py-1 rounded-full text-[0.6875rem] font-medium flex items-center gap-1.5 transition text-muiMuted hover:text-muiText border border-transparent';
         wrap.classList.add('overflow-x-auto');
         inner.classList.add('min-w-[47.5rem]', 'md:min-w-0');
+        if (hint) hint.classList.remove('hidden');
       } else {
         btnL.className = 'px-3 py-1 rounded-full text-[0.6875rem] font-medium flex items-center gap-1.5 transition bg-muiViolet/20 text-muiViolet border border-muiViolet/40';
         btnT.className = 'px-3 py-1 rounded-full text-[0.6875rem] font-medium flex items-center gap-1.5 transition text-muiMuted hover:text-muiText border border-transparent';
         wrap.classList.remove('overflow-x-auto');
         inner.classList.remove('min-w-[47.5rem]', 'md:min-w-0');
+        if (hint) hint.classList.add('hidden');
       }
       renderTree();
+      if (mode === 'tree') centerTreeScroll();
     }
 
     function setFilter(f) {
@@ -1871,6 +1894,7 @@
     loadSettings();
     loadData();
     renderAll();
+    centerTreeScroll();
   </script>
 </body>
 </html>
