@@ -221,9 +221,11 @@
           <i class="fa-solid fa-plus text-xs"></i>
         </button>
 
-        <button id="btnUndo" onclick="undoLastAction()" disabled title="Desfazer (Ctrl+Z)" aria-label="Desfazer"
-          class="w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-lg border border-muiBorder bg-muiPaper text-muiMuted hover:text-muiText hover:border-muiPink disabled:opacity-35 disabled:cursor-not-allowed transition flex items-center justify-center">
-          <i class="fa-solid fa-rotate-left text-xs"></i>
+        <button id="btnCloudSync" onclick="handleCloudSyncClick()" title="Conectar Google para sincronizar"
+          aria-label="Sincronização na nuvem"
+          class="relative w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-lg border border-muiBorder bg-muiPaper text-muiMuted hover:text-muiText hover:border-muiViolet transition flex items-center justify-center">
+          <i id="cloudSyncIcon" class="fa-solid fa-cloud text-xs"></i>
+          <span id="cloudSyncDot" class="hidden absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-[#121216] bg-muiMuted"></span>
         </button>
 
         <button id="btnSettings" onclick="openSettingsModal()" title="Configurações"
@@ -399,10 +401,17 @@
               </div>
             </div>
           </div>
-          <button id="panelDeleteSkillBtn" onclick="deleteSelectedCustomSkill()" title="Excluir habilidade personalizada"
-            class="hidden p-1.5 rounded-lg text-muiMuted hover:text-red-400 hover:bg-red-500/10 transition">
-            <i class="fa-solid fa-trash-can text-xs"></i>
-          </button>
+          <div class="flex items-center gap-1 shrink-0">
+            <button id="btnUndoPanel" type="button" onclick="undoLastAction()" disabled title="Desfazer última alteração (Ctrl+Z)"
+              aria-label="Desfazer última alteração"
+              class="p-1.5 rounded-lg border border-muiBorder bg-[#121216] text-muiMuted hover:text-muiText hover:border-muiPink disabled:opacity-35 disabled:cursor-not-allowed transition">
+              <i class="fa-solid fa-rotate-left text-xs"></i>
+            </button>
+            <button id="panelDeleteSkillBtn" onclick="deleteSelectedCustomSkill()" title="Excluir habilidade personalizada"
+              class="hidden p-1.5 rounded-lg text-muiMuted hover:text-red-400 hover:bg-red-500/10 transition">
+              <i class="fa-solid fa-trash-can text-xs"></i>
+            </button>
+          </div>
         </div>
 
         <!-- Description -->
@@ -545,9 +554,17 @@
         <h3 class="text-base font-bold text-muiText flex items-center gap-2">
           <i class="fa-solid fa-plus-circle text-muiViolet"></i> Nova Habilidade
         </h3>
-        <button onclick="closeAddSkillModal()" class="text-muiMuted hover:text-muiText p-1">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
+        <div class="flex items-center gap-1.5">
+          <button id="btnUndoModal" type="button" onclick="undoLastAction()" disabled title="Desfazer última alteração (Ctrl+Z)"
+            aria-label="Desfazer última alteração"
+            class="px-2 py-1 rounded-lg border border-muiBorder bg-[#121216] text-muiMuted hover:text-muiText hover:border-muiPink disabled:opacity-35 disabled:cursor-not-allowed transition text-[11px] flex items-center gap-1">
+            <i class="fa-solid fa-rotate-left text-[10px]"></i>
+            <span>Desfazer</span>
+          </button>
+          <button type="button" onclick="closeAddSkillModal()" class="text-muiMuted hover:text-muiText p-1">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
       </div>
       <form onsubmit="submitCustomSkill(event)" class="space-y-3">
         <div>
@@ -823,6 +840,89 @@
     </div>
   </div>
 
+  <!-- =========================================================
+       MODAL: SINCRONIZAÇÃO NA NUVEM
+       ========================================================= -->
+  <div id="cloudSyncModal" onclick="if(event.target === this) closeCloudSyncModal()"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
+    <div class="mui-paper rounded-2xl max-w-sm w-full p-5 animate-modal">
+      <div class="flex items-start justify-between gap-3 mb-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-muiViolet/25 to-muiPinkStrong/25 border border-muiViolet/50 flex items-center justify-center shrink-0">
+            <i id="syncModalHeaderIcon" class="fa-solid fa-cloud text-muiPink text-base"></i>
+          </div>
+          <div>
+            <h2 class="text-sm font-bold text-muiText leading-tight">Sincronização na Nuvem</h2>
+            <span id="syncStatusBadge"
+              class="inline-flex items-center gap-1.5 mt-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-muiPaperAlt border border-muiBorder text-muiMuted">
+              <span id="syncStatusBadgeDot" class="w-1.5 h-1.5 rounded-full bg-muiMuted"></span>
+              <span id="syncStatusBadgeText">Desconectado</span>
+            </span>
+          </div>
+        </div>
+        <button type="button" onclick="closeCloudSyncModal()" class="p-1.5 rounded-lg text-muiMuted hover:text-muiText transition">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs bg-[#121216] border border-muiBorder rounded-xl p-4">
+        <div id="syncAccountRow" class="hidden flex items-center justify-between gap-2 pb-2 border-b border-muiBorder">
+          <div class="min-w-0">
+            <span class="text-[10px] font-semibold uppercase tracking-wider text-muiMuted block">Conta conectada</span>
+            <p id="syncUserEmail" class="text-muiText font-medium truncate mt-0.5"></p>
+          </div>
+          <button type="button" onclick="signOutCloud()"
+            class="px-2.5 py-1 rounded-lg border border-muiBorder text-[11px] text-muiMuted hover:text-red-400 hover:border-red-400/50 transition shrink-0">
+            Sair
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <span class="text-[10px] font-semibold uppercase tracking-wider text-muiMuted block mb-0.5">Status</span>
+            <p id="syncStatusDetail" class="text-muiText font-medium">Apenas local</p>
+          </div>
+          <div>
+            <span class="text-[10px] font-semibold uppercase tracking-wider text-muiMuted block mb-0.5">Último envio</span>
+            <p id="syncLastTime" class="text-muiText">—</p>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-muiBorder text-[11px] text-muiMuted leading-relaxed space-y-1">
+          <p><i class="fa-solid fa-hard-drive text-muiViolet mr-1.5"></i>Salvamento local imediato (<code class="text-muiText">localStorage</code>, funciona offline).</p>
+          <p><i class="fa-regular fa-clock text-muiPink mr-1.5"></i>Auto-sync após <strong>60s</strong> sem editar ou ao minimizar/fechar a aba.</p>
+        </div>
+
+        <div id="syncAuthErrorBox" class="hidden rounded-lg border border-red-400/40 bg-red-500/10 p-2.5 text-[11px] text-red-200 leading-relaxed">
+          <p id="syncAuthErrorText"></p>
+          <a id="syncStandaloneLink" href="#" target="_blank" rel="noopener noreferrer"
+            class="hidden inline-block mt-1.5 underline text-muiPink hover:text-white font-medium">
+            Abrir no navegador para entrar
+          </a>
+        </div>
+      </div>
+
+      <div class="mt-4 flex flex-col gap-2">
+        <button id="btnSignInGoogle" type="button" onclick="signInWithGoogle()"
+          class="w-full py-2.5 rounded-lg mui-gradient-bar text-white font-bold text-xs hover:opacity-95 transition flex items-center justify-center gap-2">
+          <i class="fa-brands fa-google"></i>
+          <span>Conectar com Google</span>
+        </button>
+
+        <button id="btnSyncNow" type="button" onclick="syncNowManual()"
+          class="hidden w-full py-2.5 rounded-lg mui-gradient-bar text-white font-bold text-xs hover:opacity-95 transition flex items-center justify-center gap-2">
+          <i id="btnSyncNowIcon" class="fa-solid fa-arrows-rotate"></i>
+          <span>Sincronizar agora</span>
+        </button>
+
+        <button type="button" onclick="closeCloudSyncModal()"
+          class="w-full py-2 rounded-lg border border-muiBorder text-muiMuted font-medium text-xs hover:text-muiText transition">
+          Fechar
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- TOAST -->
   <div id="toastContainer" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] max-w-md w-[90%]">
     <div id="toastBox" class="rounded-xl px-4 py-2.5 shadow-2xl border flex items-center gap-2.5 text-xs animate-toast">
@@ -972,22 +1072,37 @@
       }
     }
 
-    function saveData() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); }
-      catch (e) { showToast('Erro ao salvar no localStorage.', 'error'); }
+    function saveData(opts = {}) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+      } catch (e) {
+        showToast('Erro ao salvar no localStorage.', 'error');
+        return;
+      }
+      if (typeof window.onLocalDataSaved === 'function') {
+        window.onLocalDataSaved(opts);
+      }
+    }
+
+    function updateUndoButtons() {
+      const disabled = historyStack.length === 0;
+      const panelBtn = document.getElementById('btnUndoPanel');
+      const modalBtn = document.getElementById('btnUndoModal');
+      if (panelBtn) panelBtn.disabled = disabled;
+      if (modalBtn) modalBtn.disabled = disabled;
     }
 
     function pushHistory() {
       historyStack.push(JSON.stringify(appData));
       if (historyStack.length > 30) historyStack.shift();
-      document.getElementById('btnUndo').disabled = historyStack.length === 0;
+      updateUndoButtons();
     }
 
     function undoLastAction() {
       if (!historyStack.length) return;
       appData = JSON.parse(historyStack.pop());
       saveData();
-      document.getElementById('btnUndo').disabled = historyStack.length === 0;
+      updateUndoButtons();
       renderAll();
       showToast('Última ação desfeita.', 'info');
     }
@@ -1887,6 +2002,7 @@
         closeSettingsModal();
         closeResetModal();
         closeHelpModal();
+        if (typeof closeCloudSyncModal === 'function') closeCloudSyncModal();
       }
     });
 
@@ -1895,6 +2011,464 @@
     loadData();
     renderAll();
     centerTreeScroll();
+  </script>
+
+  <!-- =========================================================
+       FIREBASE AUTH & FIRESTORE CLOUD SYNC
+       ========================================================= -->
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signOut,
+      onAuthStateChanged
+    } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc
+    } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+
+    const FIREBASE_CONFIG = {
+      apiKey: 'AIzaSyCPCV1RvC7vJ9S8PFKqimoLHR1x6HrDjYg',
+      appId: '1:1045506882706:web:094fe8de37c8c418a93a4b',
+      authDomain: 'capable-domain-l61wv.firebaseapp.com',
+      messagingSenderId: '1045506882706',
+      projectId: 'capable-domain-l61wv',
+      projectNumber: '1045506882706',
+      storageBucket: 'capable-domain-l61wv.firebasestorage.app',
+      firestoreDatabaseId: 'vfx-tracker-db'
+    };
+
+    const SYNC_META_KEY = 'vfx_tracker_sync_meta_v1';
+    const SYNC_DEBOUNCE_MS = 60000; // 60s
+    const SCHEMA_VERSION = 1;
+    const MAX_JSON_LEN = 900000;
+
+    const app = initializeApp(FIREBASE_CONFIG);
+    const db = getFirestore(app, FIREBASE_CONFIG.firestoreDatabaseId);
+    const auth = getAuth(app);
+
+    let currentUser = null;
+    let syncDebounceTimer = null;
+    let isSyncing = false;
+    let syncState = 'disconnected'; // 'disconnected' | 'pending' | 'syncing' | 'synced' | 'error'
+    let syncMeta = loadSyncMeta();
+
+    function loadSyncMeta() {
+      try {
+        const raw = localStorage.getItem(SYNC_META_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            updatedAt: Number(parsed.updatedAt) || 0,
+            lastSyncedAt: Number(parsed.lastSyncedAt) || 0,
+            dirty: Boolean(parsed.dirty)
+          };
+        }
+      } catch {}
+      return { updatedAt: 0, lastSyncedAt: 0, dirty: false };
+    }
+
+    function persistSyncMeta() {
+      try {
+        localStorage.setItem(SYNC_META_KEY, JSON.stringify(syncMeta));
+      } catch {}
+    }
+
+    function handleFirestoreError(error, operationType, path) {
+      const u = auth.currentUser;
+      const errInfo = {
+        error: error instanceof Error ? error.message : String(error),
+        operationType,
+        path,
+        authInfo: {
+          userId: u ? u.uid : null,
+          email: u ? u.email : null,
+          emailVerified: u ? u.emailVerified : null,
+          isAnonymous: u ? u.isAnonymous : null,
+          tenantId: u ? u.tenantId : null,
+          providerInfo: u && u.providerData
+            ? u.providerData.map(p => ({ providerId: p.providerId, email: p.email }))
+            : []
+        }
+      };
+      console.error('Firestore Error: ', JSON.stringify(errInfo));
+      return errInfo;
+    }
+
+    function formatSyncTime(ts) {
+      if (!ts) return '—';
+      try {
+        return new Date(ts).toLocaleString('pt-BR', {
+          day: '2-digit',
+          month: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+      } catch {
+        return '—';
+      }
+    }
+
+    function updateSyncUI() {
+      const btn = document.getElementById('btnCloudSync');
+      const icon = document.getElementById('cloudSyncIcon');
+      const dot = document.getElementById('cloudSyncDot');
+      const headerIcon = document.getElementById('syncModalHeaderIcon');
+      const badge = document.getElementById('syncStatusBadge');
+      const badgeDot = document.getElementById('syncStatusBadgeDot');
+      const badgeText = document.getElementById('syncStatusBadgeText');
+      const detail = document.getElementById('syncStatusDetail');
+      const lastTime = document.getElementById('syncLastTime');
+      const accountRow = document.getElementById('syncAccountRow');
+      const userEmail = document.getElementById('syncUserEmail');
+      const btnSignIn = document.getElementById('btnSignInGoogle');
+      const btnSyncNow = document.getElementById('btnSyncNow');
+      const btnSyncNowIcon = document.getElementById('btnSyncNowIcon');
+
+      if (!btn || !icon || !dot) return;
+
+      const signedIn = Boolean(currentUser);
+      if (accountRow) accountRow.classList.toggle('hidden', !signedIn);
+      if (userEmail) userEmail.textContent = signedIn ? (currentUser.email || currentUser.displayName || 'Conta Google') : '';
+      if (btnSignIn) btnSignIn.classList.toggle('hidden', signedIn);
+      if (btnSyncNow) btnSyncNow.classList.toggle('hidden', !signedIn);
+      if (lastTime) lastTime.textContent = formatSyncTime(syncMeta.lastSyncedAt);
+
+      if (btnSyncNow) btnSyncNow.disabled = isSyncing;
+      if (btnSyncNowIcon) {
+        btnSyncNowIcon.className = isSyncing ? 'fa-solid fa-arrows-rotate fa-spin' : 'fa-solid fa-arrows-rotate';
+      }
+
+      if (!signedIn) {
+        syncState = 'disconnected';
+        icon.className = 'fa-solid fa-cloud text-xs';
+        btn.className = 'relative w-8 h-8 sm:w-9 sm:h-9 shrink-0 flex items-center justify-center rounded-lg border border-muiBorder bg-muiPaper text-muiMuted hover:text-muiText hover:border-muiViolet transition';
+        btn.title = 'Conectar Google para sincronizar';
+        dot.classList.add('hidden');
+        if (headerIcon) headerIcon.className = 'fa-solid fa-cloud text-muiMuted text-base';
+        if (badge) badge.className = 'inline-flex items-center gap-1.5 mt-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-muiPaperAlt border border-muiBorder text-muiMuted';
+        if (badgeDot) badgeDot.className = 'w-1.5 h-1.5 rounded-full bg-muiMuted';
+        if (badgeText) badgeText.textContent = 'Desconectado';
+        if (detail) detail.textContent = syncMeta.dirty ? 'Pendente (local)' : 'Apenas local';
+        return;
+      }
+
+      if (isSyncing) {
+        syncState = 'syncing';
+        icon.className = 'fa-solid fa-arrows-rotate fa-spin text-xs';
+        btn.className = 'relative w-8 h-8 sm:w-9 sm:h-9 shrink-0 flex items-center justify-center rounded-lg border border-muiViolet/50 bg-muiViolet/15 text-muiViolet hover:bg-muiViolet/25 transition';
+        btn.title = 'Sincronizando...';
+        dot.className = 'absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-[#121216] bg-muiViolet';
+        if (headerIcon) headerIcon.className = 'fa-solid fa-arrows-rotate fa-spin text-muiViolet text-base';
+        if (badge) badge.className = 'inline-flex items-center gap-1.5 mt-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-muiViolet/15 border border-muiViolet/40 text-muiViolet';
+        if (badgeDot) badgeDot.className = 'w-1.5 h-1.5 rounded-full bg-muiViolet';
+        if (badgeText) badgeText.textContent = 'Sincronizando...';
+        if (detail) detail.textContent = 'Sincronizando...';
+      } else if (syncState === 'error') {
+        icon.className = 'fa-solid fa-cloud-arrow-up text-xs';
+        btn.className = 'relative w-8 h-8 sm:w-9 sm:h-9 shrink-0 flex items-center justify-center rounded-lg border border-red-400/50 bg-red-500/10 text-red-400 hover:bg-red-500/20 transition';
+        btn.title = 'Erro na sincronização — clique para tentar novamente';
+        dot.className = 'absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-[#121216] bg-red-400';
+        if (headerIcon) headerIcon.className = 'fa-solid fa-triangle-exclamation text-red-400 text-base';
+        if (badge) badge.className = 'inline-flex items-center gap-1.5 mt-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-red-500/15 border border-red-400/40 text-red-300';
+        if (badgeDot) badgeDot.className = 'w-1.5 h-1.5 rounded-full bg-red-400';
+        if (badgeText) badgeText.textContent = 'Erro';
+        if (detail) detail.textContent = 'Pendente (falha ao enviar)';
+      } else if (syncMeta.dirty) {
+        syncState = 'pending';
+        icon.className = 'fa-solid fa-cloud-arrow-up text-xs';
+        btn.className = 'relative w-8 h-8 sm:w-9 sm:h-9 shrink-0 flex items-center justify-center rounded-lg border border-amber-400/50 bg-amber-500/15 text-amber-300 hover:bg-amber-500/25 transition';
+        btn.title = 'Pendente — envio automático em até 60s (clique para sincronizar)';
+        dot.className = 'absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-[#121216] bg-amber-300';
+        if (headerIcon) headerIcon.className = 'fa-solid fa-cloud-arrow-up text-amber-300 text-base';
+        if (badge) badge.className = 'inline-flex items-center gap-1.5 mt-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-300';
+        if (badgeDot) badgeDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-300';
+        if (badgeText) badgeText.textContent = 'Pendente';
+        if (detail) detail.textContent = 'Pendente';
+      } else {
+        syncState = 'synced';
+        icon.className = 'fa-solid fa-cloud text-xs';
+        btn.className = 'relative w-8 h-8 sm:w-9 sm:h-9 shrink-0 flex items-center justify-center rounded-lg border border-emerald-500/40 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 transition';
+        btn.title = 'Sincronizado';
+        dot.className = 'absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-[#121216] bg-emerald-400';
+        if (headerIcon) headerIcon.className = 'fa-solid fa-cloud text-emerald-400 text-base';
+        if (badge) badge.className = 'inline-flex items-center gap-1.5 mt-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300';
+        if (badgeDot) badgeDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+        if (badgeText) badgeText.textContent = 'Sincronizado';
+        if (detail) detail.textContent = 'Sincronizado';
+      }
+    }
+
+    function showAuthError(message, showStandaloneLink = false) {
+      const box = document.getElementById('syncAuthErrorBox');
+      const txt = document.getElementById('syncAuthErrorText');
+      const link = document.getElementById('syncStandaloneLink');
+      if (!box || !txt) return;
+      if (!message) {
+        box.classList.add('hidden');
+        return;
+      }
+      txt.textContent = message;
+      if (link) {
+        link.href = window.location.href;
+        link.classList.toggle('hidden', !showStandaloneLink);
+      }
+      box.classList.remove('hidden');
+    }
+
+    function scheduleDebouncedSync() {
+      if (syncDebounceTimer) clearTimeout(syncDebounceTimer);
+      if (!currentUser) return;
+      syncDebounceTimer = setTimeout(() => {
+        syncDebounceTimer = null;
+        if (currentUser && syncMeta.dirty) {
+          pushToCloud({ silent: true, reason: 'debounce' });
+        }
+      }, SYNC_DEBOUNCE_MS);
+    }
+
+    async function pushToCloud({ silent = false, reason = 'manual' } = {}) {
+      if (!currentUser || isSyncing) return false;
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        if (!silent) showToast('Sem internet. Alterações salvas localmente.', 'info');
+        updateSyncUI();
+        return false;
+      }
+
+      const dataJson = JSON.stringify(appData);
+      if (dataJson.length > MAX_JSON_LEN) {
+        syncState = 'error';
+        updateSyncUI();
+        if (!silent) showToast('Dados excedem o limite de tamanho para sincronização.', 'error');
+        return false;
+      }
+
+      if (syncDebounceTimer) {
+        clearTimeout(syncDebounceTimer);
+        syncDebounceTimer = null;
+      }
+
+      isSyncing = true;
+      syncState = 'syncing';
+      updateSyncUI();
+
+      const path = `userStates/${currentUser.uid}`;
+      const now = Date.now();
+      const updatedAt = syncMeta.updatedAt > 0 ? syncMeta.updatedAt : now;
+
+      try {
+        await setDoc(doc(db, 'userStates', currentUser.uid), {
+          ownerId: currentUser.uid,
+          schemaVersion: SCHEMA_VERSION,
+          updatedAt,
+          dataJson
+        });
+        syncMeta.dirty = false;
+        syncMeta.updatedAt = updatedAt;
+        syncMeta.lastSyncedAt = Date.now();
+        persistSyncMeta();
+        isSyncing = false;
+        syncState = 'synced';
+        showAuthError('');
+        updateSyncUI();
+        if (!silent) showToast('Sincronizado com a nuvem!', 'success');
+        return true;
+      } catch (err) {
+        handleFirestoreError(err, 'write', path);
+        isSyncing = false;
+        syncState = 'error';
+        updateSyncUI();
+        if (!silent) showToast('Falha ao enviar para a nuvem. Mantido localmente.', 'error');
+        return false;
+      }
+    }
+
+    async function pullAndReconcile({ manual = false } = {}) {
+      if (!currentUser || isSyncing) return;
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        if (manual) showToast('Sem internet. Usando dados locais.', 'info');
+        updateSyncUI();
+        return;
+      }
+
+      isSyncing = true;
+      syncState = 'syncing';
+      updateSyncUI();
+
+      const path = `userStates/${currentUser.uid}`;
+      try {
+        const snap = await getDoc(doc(db, 'userStates', currentUser.uid));
+        if (!snap.exists()) {
+          // First time connecting this account: upload current local data
+          isSyncing = false;
+          await pushToCloud({ silent: !manual, reason: 'initial_upload' });
+          return;
+        }
+
+        const remote = snap.data() || {};
+        const remoteUpdatedAt = Number(remote.updatedAt) || 0;
+        const localUpdatedAt = Number(syncMeta.updatedAt) || 0;
+
+        if (syncMeta.dirty && localUpdatedAt > remoteUpdatedAt) {
+          isSyncing = false;
+          await pushToCloud({ silent: !manual, reason: 'reconcile_push' });
+          return;
+        }
+
+        if (remote.dataJson && remoteUpdatedAt >= localUpdatedAt) {
+          const parsed = JSON.parse(remote.dataJson);
+          if (parsed && typeof parsed === 'object') {
+            appData = {
+              customSkills: Array.isArray(parsed.customSkills) ? parsed.customSkills : [],
+              skillsState: parsed.skillsState && typeof parsed.skillsState === 'object' ? parsed.skillsState : {}
+            };
+            syncMeta.updatedAt = remoteUpdatedAt;
+            syncMeta.lastSyncedAt = Date.now();
+            syncMeta.dirty = false;
+            persistSyncMeta();
+            saveData({ markDirty: false, fromCloud: true });
+            renderAll();
+            isSyncing = false;
+            syncState = 'synced';
+            showAuthError('');
+            updateSyncUI();
+            if (manual) showToast('Dados atualizados da nuvem!', 'success');
+            else showToast('Progresso sincronizado com a nuvem.', 'success');
+            return;
+          }
+        }
+
+        // Already up to date
+        syncMeta.dirty = false;
+        syncMeta.lastSyncedAt = Date.now();
+        persistSyncMeta();
+        isSyncing = false;
+        syncState = 'synced';
+        showAuthError('');
+        updateSyncUI();
+        if (manual) showToast('Tudo já está sincronizado!', 'success');
+      } catch (err) {
+        handleFirestoreError(err, 'get', path);
+        isSyncing = false;
+        syncState = 'error';
+        updateSyncUI();
+        if (manual) showToast('Não foi possível ler os dados da nuvem.', 'error');
+      }
+    }
+
+    // Hook called by saveData() in the main script
+    window.onLocalDataSaved = function (opts = {}) {
+      if (opts && opts.fromCloud) return;
+      syncMeta.updatedAt = Date.now();
+      syncMeta.dirty = true;
+      persistSyncMeta();
+      if (syncState === 'error') syncState = 'pending';
+      updateSyncUI();
+      scheduleDebouncedSync();
+    };
+
+    window.handleCloudSyncClick = function () {
+      showAuthError('');
+      updateSyncUI();
+      document.getElementById('cloudSyncModal').classList.remove('hidden');
+    };
+
+    window.closeCloudSyncModal = function () {
+      document.getElementById('cloudSyncModal').classList.add('hidden');
+    };
+
+    window.signInWithGoogle = async function () {
+      showAuthError('');
+      if (window.location.hostname === '127.0.0.1') {
+        const next = new URL(window.location.href);
+        next.hostname = 'localhost';
+        window.location.replace(next.toString());
+        return;
+      }
+      try {
+        const provider = new GoogleAuthProvider();
+        await signInWithPopup(auth, provider);
+      } catch (err) {
+        const code = err && err.code ? err.code : '';
+        const isEmbedded = window.self !== window.top;
+        if (
+          isEmbedded ||
+          code === 'auth/popup-blocked' ||
+          code === 'auth/popup-closed-by-user' ||
+          code === 'auth/cancelled-popup-request' ||
+          code === 'auth/unauthorized-domain'
+        ) {
+          showAuthError(
+            'Não foi possível abrir o login do Google neste ambiente. Tente abrir o app em uma nova aba do navegador.',
+            true
+          );
+        } else {
+          showAuthError('Erro ao entrar com Google: ' + (err.message || code || 'tente novamente.'));
+        }
+      }
+    };
+
+    window.signOutCloud = async function () {
+      if (syncDebounceTimer) {
+        clearTimeout(syncDebounceTimer);
+        syncDebounceTimer = null;
+      }
+      try {
+        await signOut(auth);
+        showToast('Conta desconectada. Seus dados continuam salvos localmente.', 'info');
+      } catch {
+        showToast('Erro ao sair da conta.', 'error');
+      }
+    };
+
+    window.syncNowManual = async function () {
+      if (!currentUser) {
+        await window.signInWithGoogle();
+        return;
+      }
+      if (syncMeta.dirty) {
+        await pushToCloud({ silent: false, reason: 'manual' });
+      } else {
+        await pullAndReconcile({ manual: true });
+      }
+    };
+
+    // Flush pending changes when minimizing, switching tabs, or closing
+    function flushPendingOnLeave() {
+      if (currentUser && syncMeta.dirty && !isSyncing) {
+        pushToCloud({ silent: true, reason: 'leave' });
+      }
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') flushPendingOnLeave();
+    });
+    window.addEventListener('pagehide', flushPendingOnLeave);
+    window.addEventListener('online', () => {
+      if (currentUser && syncMeta.dirty && !isSyncing) {
+        pushToCloud({ silent: true, reason: 'online' });
+      }
+    });
+
+    onAuthStateChanged(auth, async (user) => {
+      currentUser = user || null;
+      if (!currentUser) {
+        if (syncDebounceTimer) {
+          clearTimeout(syncDebounceTimer);
+          syncDebounceTimer = null;
+        }
+        updateSyncUI();
+        return;
+      }
+      updateSyncUI();
+      await pullAndReconcile({ manual: false });
+    });
+
+    updateSyncUI();
   </script>
 </body>
 </html>

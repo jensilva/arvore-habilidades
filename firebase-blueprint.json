@@ -1,0 +1,36 @@
+{
+  "entities": {
+    "UserState": {
+      "title": "User State",
+      "description": "Serialized VFX Tracker skill tree state stored as a single document per user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the document owner (immutable).",
+          "maxLength": 128
+        },
+        "schemaVersion": {
+          "type": "integer",
+          "description": "Payload schema version (currently 1)."
+        },
+        "updatedAt": {
+          "type": "number",
+          "description": "Client-side Unix epoch timestamp in milliseconds of the last modification."
+        },
+        "dataJson": {
+          "type": "string",
+          "description": "JSON-serialized appData object containing customSkills and skillsState.",
+          "maxLength": 900000
+        }
+      },
+      "required": ["ownerId", "schemaVersion", "updatedAt", "dataJson"]
+    }
+  },
+  "firestore": {
+    "/userStates/{userId}": {
+      "schema": "UserState",
+      "description": "Private per-user VFX Tracker state document keyed by Firebase Auth UID."
+    }
+  }
+}
